@@ -18,6 +18,10 @@ const DEFAULT_MODELS: ModelConfig[] = [
     name: "google/gemini-2.0-flash-001",
     llm: google("gemini-2.0-flash-001"),
   },
+  {
+    name: "google/gemini-2.5-flash-lite",
+    llm: google("gemini-2.5-flash-lite"),
+  },
 ] as const;
 
 interface CLIState {
@@ -210,7 +214,8 @@ program
 
 function parseModelSelection(modelsStr: string): ModelConfig[] {
   const modelMap: Record<string, ModelConfig> = {
-    gemini: DEFAULT_MODELS[0]!,
+    "google/gemini-2.0-flash-001": DEFAULT_MODELS[0]!,
+    "google/gemini-2.5-flash-lite": DEFAULT_MODELS[1]!,
   };
 
   const selected = modelsStr.split(",").map((m) => m.trim().toLowerCase());
