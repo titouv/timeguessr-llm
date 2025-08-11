@@ -22,6 +22,10 @@ const DEFAULT_MODELS: ModelConfig[] = [
     name: "google/gemini-2.5-flash-lite",
     llm: google("gemini-2.5-flash-lite"),
   },
+  {
+    name: "google/gemini-2.5-pro",
+    llm: google("gemini-2.5-pro"),
+  },
 ] as const;
 
 interface CLIState {
@@ -122,7 +126,7 @@ program
   .option(
     "--models <models>",
     "Comma-separated list of models (gpt4v,claude3)",
-    "gpt4v,claude3"
+    DEFAULT_MODELS.map((m) => m.name).join(",")
   )
   .option("--skip-errors", "Skip images that cause errors", false)
   .action(async (options) => {
@@ -213,10 +217,10 @@ program
   });
 
 function parseModelSelection(modelsStr: string): ModelConfig[] {
-  const modelMap: Record<string, ModelConfig> = {
-    "google/gemini-2.0-flash-001": DEFAULT_MODELS[0]!,
-    "google/gemini-2.5-flash-lite": DEFAULT_MODELS[1]!,
-  };
+  const modelMap = DEFAULT_MODELS.reduce((acc, model) => {
+    acc[model.name] = model;
+    return acc;
+  }, {} as Record<string, ModelConfig>);
 
   const selected = modelsStr.split(",").map((m) => m.trim().toLowerCase());
   const models = selected.map((name) => {
