@@ -44,12 +44,6 @@ Look carefully at all visual clues including clothing, architecture, vehicles, t
 
 Provide your answer in the specified JSON format with your confidence level and detailed reasoning.`;
 
-export function createPrompt(imageUrl: string, description?: string): string {
-  let prompt = USER_PROMPT_TEMPLATE;
-
-  if (description) {
-    prompt += `\n\nAdditional context (but make your own independent analysis): ${description}`;
-  }
-
-  return prompt;
+export function createPrompt(imageUrl: string): string {
+  return USER_PROMPT_TEMPLATE;
 }

@@ -121,10 +121,7 @@ export class BenchmarkRunner {
     this.progressCallback?.(progress);
 
     // Get predictions from all models
-    const predictions = await this.llmManager.predictAll(
-      image.URL,
-      image.Description
-    );
+    const predictions = await this.llmManager.predictAll(image.URL);
 
     // Calculate scores
     const scores = ScoringSystem.calculateScores(

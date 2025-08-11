@@ -25,20 +25,14 @@ export class LLMProvider {
     return this.config.llm;
   }
 
-  async predict(
-    imageUrl: string,
-    description?: string
-  ): Promise<LLMPrediction> {
+  async predict(imageUrl: string): Promise<LLMPrediction> {
     if (!imageUrl) {
-      throw new Error(
-        "Image URL is required, errors for description: " +
-          (description ? description : "no description")
-      );
+      throw new Error("Image URL is required");
     }
 
     try {
       const model = this.getModel();
-      const prompt = createPrompt(imageUrl, description);
+      const prompt = createPrompt(imageUrl);
       const messages: ModelMessage[] = [
         {
           role: "user",
@@ -87,10 +81,7 @@ export class LLMManager {
     }
   }
 
-  async predictAll(
-    imageUrl: string,
-    description?: string
-  ): Promise<Record<string, LLMPrediction>> {
+  async predictAll(imageUrl: string): Promise<Record<string, LLMPrediction>> {
     const predictions: Record<string, LLMPrediction> = {};
     const errors: Record<string, Error> = {};
 
@@ -98,7 +89,7 @@ export class LLMManager {
     const promises = Array.from(this.providers.entries()).map(
       async ([name, provider]) => {
         try {
-          const prediction = await provider.predict(imageUrl, description);
+          const prediction = await provider.predict(imageUrl);
           predictions[name] = prediction;
         } catch (error) {
           errors[name] = error as Error;
