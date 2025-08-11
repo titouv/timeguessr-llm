@@ -337,8 +337,6 @@ function PerformanceCharts({
 }) {
   const chartData = Object.entries(benchmarkData.summary).map(
     ([modelName, summary]) => ({
-      name:
-        modelName.length > 15 ? modelName.substring(0, 12) + "..." : modelName,
       fullName: modelName,
       averageScore: summary.averageScore,
       medianScore: summary.medianScore,
@@ -380,13 +378,16 @@ function PerformanceCharts({
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis
+                dataKey="fullName"
+                tickFormatter={(value: string) =>
+                  value.length > 15 ? value.substring(0, 12) + "..." : value
+                }
+              />
               <YAxis domain={scoreYDomain} />
               <Tooltip
-                labelFormatter={(label) => {
-                  const item = chartData.find((d) => d.name === label);
-                  return item?.fullName || label;
-                }}
+                labelFormatter={(label) => String(label)}
+                formatter={(value) => `${Math.round(Number(value))}`}
               />
               <Legend />
               <Bar dataKey="averageScore" fill="#8884d8" name="Average Score" />
@@ -405,13 +406,16 @@ function PerformanceCharts({
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis
+                dataKey="fullName"
+                tickFormatter={(value: string) =>
+                  value.length > 15 ? value.substring(0, 12) + "..." : value
+                }
+              />
               <YAxis />
               <Tooltip
-                labelFormatter={(label) => {
-                  const item = chartData.find((d) => d.name === label);
-                  return item?.fullName || label;
-                }}
+                labelFormatter={(label) => String(label)}
+                formatter={(value) => `${Number(value).toFixed(1)}`}
               />
               <Legend />
               <Line
@@ -434,13 +438,16 @@ function PerformanceCharts({
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis
+                dataKey="fullName"
+                tickFormatter={(value: string) =>
+                  value.length > 15 ? value.substring(0, 12) + "..." : value
+                }
+              />
               <YAxis />
               <Tooltip
-                labelFormatter={(label) => {
-                  const item = chartData.find((d) => d.name === label);
-                  return item?.fullName || label;
-                }}
+                labelFormatter={(label) => String(label)}
+                formatter={(value) => `${Number(value).toFixed(1)}`}
               />
               <Legend />
               <Bar
@@ -462,13 +469,16 @@ function PerformanceCharts({
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis
+                dataKey="fullName"
+                tickFormatter={(value: string) =>
+                  value.length > 15 ? value.substring(0, 12) + "..." : value
+                }
+              />
               <YAxis />
               <Tooltip
-                labelFormatter={(label) => {
-                  const item = chartData.find((d) => d.name === label);
-                  return item?.fullName || label;
-                }}
+                labelFormatter={(label) => String(label)}
+                formatter={(value) => `${Math.round(Number(value))}`}
               />
               <Legend />
               <Bar dataKey="perfectYears" fill="#00C49F" name="Perfect Years" />
