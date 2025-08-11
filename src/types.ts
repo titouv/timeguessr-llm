@@ -1,3 +1,5 @@
+import type { LanguageModel } from "ai";
+
 export interface Location {
   lat: number;
   lng: number;
@@ -47,11 +49,7 @@ export interface BenchmarkResult {
 
 export interface ModelConfig {
   name: string;
-  provider: "openai" | "anthropic" | "google" | "custom";
-  model: string;
-  apiKey?: string;
-  maxTokens?: number;
-  temperature?: number;
+  llm: LanguageModel;
 }
 
 export interface BenchmarkConfig {

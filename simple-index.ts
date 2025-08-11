@@ -6,26 +6,19 @@ import type { BenchmarkConfig, ModelConfig } from "./src/types.js";
 import { BenchmarkRunner } from "./src/benchmark.js";
 import { SimpleCLI } from "./src/simple-cli.js";
 import { DataLoader } from "./src/data.js";
+import { anthropic } from "@ai-sdk/anthropic";
+import { openai } from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 
 const program = new Command();
 
 // Default model configurations
 const DEFAULT_MODELS: ModelConfig[] = [
   {
-    name: "GPT-4 Vision",
-    provider: "openai",
-    model: "gpt-4-vision-preview",
-    maxTokens: 1000,
-    temperature: 0.3,
+    name: "google/gemini-2.0-flash-001",
+    llm: google("gemini-2.0-flash-001"),
   },
-  {
-    name: "Claude 3 Sonnet",
-    provider: "anthropic",
-    model: "claude-3-sonnet-20240229",
-    maxTokens: 1000,
-    temperature: 0.3,
-  },
-];
+] as const;
 
 program
   .name("timeguessr-benchmark")
@@ -75,9 +68,6 @@ program
 
       // Parse model selection
       const selectedModels = parseModelSelection(options.models);
-
-      // Validate API keys
-      validateAPIKeys(selectedModels);
 
       const config: BenchmarkConfig = {
         models: selectedModels,
@@ -159,8 +149,7 @@ program
 
 function parseModelSelection(modelsStr: string): ModelConfig[] {
   const modelMap: Record<string, ModelConfig> = {
-    gpt4v: DEFAULT_MODELS[0],
-    claude3: DEFAULT_MODELS[1],
+    gemini: DEFAULT_MODELS[0]!,
   };
 
   const selected = modelsStr.split(",").map((m) => m.trim().toLowerCase());
@@ -174,18 +163,6 @@ function parseModelSelection(modelsStr: string): ModelConfig[] {
   });
 
   return models;
-}
-
-function validateAPIKeys(models: ModelConfig[]): void {
-  for (const model of models) {
-    const envVar =
-      model.provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY";
-    if (!process.env[envVar] && !model.apiKey) {
-      throw new Error(
-        `Missing API key for ${model.name}. Set ${envVar} environment variable.`
-      );
-    }
-  }
 }
 
 if (import.meta.main) {

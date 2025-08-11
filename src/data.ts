@@ -28,12 +28,14 @@ export class DataLoader {
   }
 
   public getAllImages(): TimeGuessrImage[] {
-    return [...this.data];
+    return [...this.data].filter((i) => typeof i == "object");
   }
 
   public getRandomImages(count: number): TimeGuessrImage[] {
     const shuffled = [...this.data].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, Math.min(count, shuffled.length));
+    const sliced = shuffled.slice(0, Math.min(count, shuffled.length));
+    console.log(sliced);
+    return sliced.filter((i) => typeof i == "object");
   }
 
   public getImagesByYear(

@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+// #!/usr/bin/env bun
 import React, { useState, useEffect } from "react";
 import { render } from "ink";
 import { Command } from "commander";
@@ -8,26 +8,17 @@ import type { BenchmarkConfig, ModelConfig } from "./src/types.js";
 import { BenchmarkRunner, type BenchmarkProgress } from "./src/benchmark.js";
 import { BenchmarkCLI } from "./src/cli.js";
 import { DataLoader } from "./src/data.js";
+import { google } from "@ai-sdk/google";
 
 const program = new Command();
 
 // Default model configurations
 const DEFAULT_MODELS: ModelConfig[] = [
   {
-    name: "GPT-4 Vision",
-    provider: "openai",
-    model: "gpt-4-vision-preview",
-    maxTokens: 1000,
-    temperature: 0.3,
+    name: "google/gemini-2.0-flash-001",
+    llm: google("gemini-2.0-flash-001"),
   },
-  {
-    name: "Claude 3 Sonnet",
-    provider: "anthropic",
-    model: "claude-3-sonnet-20240229",
-    maxTokens: 1000,
-    temperature: 0.3,
-  },
-];
+] as const;
 
 interface CLIState {
   progress: BenchmarkProgress;
@@ -88,22 +79,20 @@ const BenchmarkApp: React.FC<{ config: BenchmarkConfig; dataPath: string }> = ({
   }, [config, dataPath]);
 
   if (state.error) {
-    return React.createElement(
-      "div",
-      null,
-      React.createElement(
-        "div",
-        { style: { color: "red" } },
-        `❌ Error: ${state.error}`
-      )
+    return (
+      <div>
+        <div style={{ color: "red" }}>❌ Error: {state.error}</div>
+      </div>
     );
   }
 
-  return React.createElement(BenchmarkCLI, {
-    progress: state.progress,
-    models: config.models,
-    isComplete: state.isComplete,
-  });
+  return (
+    <BenchmarkCLI
+      progress={state.progress}
+      models={config.models}
+      isComplete={state.isComplete}
+    />
+  );
 };
 
 program
@@ -152,9 +141,6 @@ program
       // Parse model selection
       const selectedModels = parseModelSelection(options.models);
 
-      // Validate API keys
-      validateAPIKeys(selectedModels);
-
       const config: BenchmarkConfig = {
         models: selectedModels,
         maxImages: parseInt(options.maxImages),
@@ -176,7 +162,7 @@ program
       console.log("");
 
       // Render the CLI interface
-      render(React.createElement(BenchmarkApp, { config, dataPath }));
+      render(<BenchmarkApp config={config} dataPath={dataPath} />);
     } catch (error) {
       console.error(chalk.red("❌ Failed to start benchmark:"), error);
       process.exit(1);
@@ -224,8 +210,7 @@ program
 
 function parseModelSelection(modelsStr: string): ModelConfig[] {
   const modelMap: Record<string, ModelConfig> = {
-    gpt4v: DEFAULT_MODELS[0],
-    claude3: DEFAULT_MODELS[1],
+    gemini: DEFAULT_MODELS[0]!,
   };
 
   const selected = modelsStr.split(",").map((m) => m.trim().toLowerCase());
@@ -239,18 +224,6 @@ function parseModelSelection(modelsStr: string): ModelConfig[] {
   });
 
   return models;
-}
-
-function validateAPIKeys(models: ModelConfig[]): void {
-  for (const model of models) {
-    const envVar =
-      model.provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY";
-    if (!process.env[envVar] && !model.apiKey) {
-      throw new Error(
-        `Missing API key for ${model.name}. Set ${envVar} environment variable.`
-      );
-    }
-  }
 }
 
 if (import.meta.main) {

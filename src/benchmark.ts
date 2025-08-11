@@ -58,6 +58,9 @@ export class BenchmarkRunner {
     // Process images sequentially to maintain order and provide clear progress
     for (let i = 0; i < images.length; i++) {
       const image = images[i];
+      if (!image) {
+        throw new Error("No image found");
+      }
 
       // Update progress
       progress.currentImage = i + 1;
@@ -195,6 +198,6 @@ function median(arr: number[]): number {
   const sorted = [...arr].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 !== 0
-    ? sorted[mid]
-    : (sorted[mid - 1] + sorted[mid]) / 2;
+    ? sorted[mid]!
+    : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }

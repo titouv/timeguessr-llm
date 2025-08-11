@@ -1,6 +1,4 @@
-import { openai } from "@ai-sdk/openai";
-import { anthropic } from "@ai-sdk/anthropic";
-import { generateObject } from "ai";
+import { generateObject, type ModelMessage } from "ai";
 import { z } from "zod";
 import type { ModelConfig, LLMPrediction } from "./types.js";
 import { SYSTEM_PROMPT, createPrompt } from "./prompts.js";
@@ -24,50 +22,50 @@ export class LLMProvider {
   }
 
   private getModel() {
-    switch (this.config.provider) {
-      case "openai":
-        return openai(this.config.model, {
-          apiKey: this.config.apiKey || process.env.OPENAI_API_KEY,
-        });
-      case "anthropic":
-        return anthropic(this.config.model, {
-          apiKey: this.config.apiKey || process.env.ANTHROPIC_API_KEY,
-        });
-      default:
-        throw new Error(`Unsupported provider: ${this.config.provider}`);
-    }
+    return this.config.llm;
   }
 
   async predict(
     imageUrl: string,
     description?: string
   ): Promise<LLMPrediction> {
+    if (!imageUrl) {
+      throw new Error(
+        "Image URL is required, errors for description: " +
+          (description ? description : "no description")
+      );
+    }
+
     try {
       const model = this.getModel();
       const prompt = createPrompt(imageUrl, description);
+      const messages: ModelMessage[] = [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: prompt,
+            },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "image",
+              image: imageUrl,
+            },
+          ],
+        },
+      ];
+      console.dir(messages, { depth: null });
 
       const result = await generateObject({
         model,
         system: SYSTEM_PROMPT,
-        prompt,
         schema: PredictionSchema,
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: prompt,
-              },
-              {
-                type: "image",
-                image: imageUrl,
-              },
-            ],
-          },
-        ],
-        maxTokens: this.config.maxTokens || 1000,
-        temperature: this.config.temperature || 0.3,
+        messages,
       });
 
       return result.object;

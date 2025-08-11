@@ -31,7 +31,7 @@ try {
     process.exit(1);
   }
 
-  const image = sampleImages[0];
+  const image = sampleImages[0]!;
   console.log("🖼️  Sample Image:");
   console.log(`  URL: ${image.URL}`);
   console.log(`  Year: ${image.Year}`);

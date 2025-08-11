@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Box, Text, Newline } from "ink";
 import Spinner from "ink-spinner";
 import Table from "ink-table";
-import ProgressBar from "ink-progress-bar";
 import chalk from "chalk";
 import type { BenchmarkResult, ModelConfig } from "./types.js";
 
@@ -20,6 +19,21 @@ interface CLIProps {
   isComplete: boolean;
   onComplete?: () => void;
 }
+
+const CustomProgressBar: React.FC<{
+  value: number;
+  width: number;
+}> = ({ value, width }) => {
+  const filledWidth = Math.round(value * width);
+  const emptyWidth = width - filledWidth;
+
+  return (
+    <Text>
+      {filledWidth > 0 ? "█".repeat(filledWidth) : ""}
+      {emptyWidth > 0 ? "░".repeat(emptyWidth) : ""}
+    </Text>
+  );
+};
 
 export const BenchmarkCLI: React.FC<CLIProps> = ({
   progress,
@@ -57,13 +71,7 @@ export const BenchmarkCLI: React.FC<CLIProps> = ({
           Progress: {progress.currentImage}/{progress.totalImages} images
         </Text>
         <Box marginTop={1}>
-          <ProgressBar
-            value={completionRate}
-            width={50}
-            character="█"
-            completeCharacter="█"
-            incompleteCharacter="░"
-          />
+          <CustomProgressBar value={completionRate} width={50} />
           <Text> {(completionRate * 100).toFixed(1)}%</Text>
         </Box>
       </Box>
