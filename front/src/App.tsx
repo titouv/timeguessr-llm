@@ -359,14 +359,14 @@ function PerformanceCharts({
   ];
 
   // Calculate dynamic Y-axis domain for scores to better show differences
-  const allScores = chartData.flatMap(d => [d.averageScore, d.medianScore]);
+  const allScores = chartData.flatMap((d) => [d.averageScore, d.medianScore]);
   const minScore = Math.min(...allScores);
   const maxScore = Math.max(...allScores);
   const scoreRange = maxScore - minScore;
   const scorePadding = Math.max(scoreRange * 0.15, 100); // Add 15% padding or minimum 100 points
   const scoreYDomain = [
     Math.max(0, Math.floor((minScore - scorePadding) / 100) * 100), // Round down to nearest 100
-    Math.ceil((maxScore + scorePadding) / 100) * 100 // Round up to nearest 100
+    Math.ceil((maxScore + scorePadding) / 100) * 100, // Round up to nearest 100
   ];
 
   return (
