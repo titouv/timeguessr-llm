@@ -1,0 +1,187 @@
+import pLimit from 'p-limit';
+import { writeFileSync } from 'fs';
+import type { 
+  BenchmarkConfig, 
+  BenchmarkResult, 
+  TimeGuessrImage, 
+  ModelConfig 
+} from './types.js';
+import { DataLoader } from './data.js';
+import { LLMManager } from './llm.js';
+import { ScoringSystem } from './scoring.js';
+
+export interface BenchmarkProgress {
+  currentImage: number;
+  totalImages: number;
+  completed: BenchmarkResult[];
+  currentImageUrl?: string;
+  modelProgress: Record<string, 'pending' | 'running' | 'completed' | 'error'>;
+}
+
+export class BenchmarkRunner {
+  private dataLoader: DataLoader;
+  private llmManager: LLMManager;
+  private config: BenchmarkConfig;
+  private progressCallback?: (progress: BenchmarkProgress) => void;
+
+  constructor(
+    config: BenchmarkConfig,
+    dataPath: string,
+    progressCallback?: (progress: BenchmarkProgress) => void
+  ) {
+    this.config = config;
+    this.dataLoader = new DataLoader(dataPath);
+    this.llmManager = new LLMManager(config.models);
+    this.progressCallback = progressCallback;
+  }
+
+  async run(): Promise<BenchmarkResult[]> {
+    const images = this.config.maxImages 
+      ? this.dataLoader.getRandomImages(this.config.maxImages)
+      : this.dataLoader.getAllImages();
+
+    console.log(`Starting benchmark with ${images.length} images and ${this.config.models.length} models`);
+
+    const results: BenchmarkResult[] = [];
+    const limit = pLimit(this.config.concurrency || 3);
+
+    // Initialize progress
+    const progress: BenchmarkProgress = {
+      currentImage: 0,
+      totalImages: images.length,
+      completed: [],
+      modelProgress: {}
+    };
+
+    // Process images sequentially to maintain order and provide clear progress
+    for (let i = 0; i < images.length; i++) {
+      const image = images[i];
+      
+      // Update progress
+      progress.currentImage = i + 1;
+      progress.currentImageUrl = image.URL;
+      progress.modelProgress = this.config.models.reduce((acc, model) => {
+        acc[model.name] = 'pending';
+        return acc;
+      }, {} as Record<string, 'pending' | 'running' | 'completed' | 'error'>);
+      
+      this.progressCallback?.(progress);
+
+      try {
+        const result = await this.processImage(image, progress);
+        results.push(result);
+        progress.completed.push(result);
+        
+        // Mark all models as completed for this image
+        for (const model of this.config.models) {
+          progress.modelProgress[model.name] = 'completed';
+        }
+        
+        this.progressCallback?.(progress);
+      } catch (error) {
+        console.error(`Failed to process image ${image.URL}:`, error);
+        
+        if (!this.config.skipErrors) {
+          throw error;
+        }
+        
+        // Mark all models as error for this image
+        for (const model of this.config.models) {
+          progress.modelProgress[model.name] = 'error';
+        }
+        
+        this.progressCallback?.(progress);
+      }
+    }
+
+    // Save results if output file specified
+    if (this.config.outputFile) {
+      this.saveResults(results);
+    }
+
+    return results;
+  }
+
+  private async processImage(
+    image: TimeGuessrImage, 
+    progress: BenchmarkProgress
+  ): Promise<BenchmarkResult> {
+    const actualYear = parseInt(image.Year);
+    const actualLocation = image.Location;
+
+    // Update progress to show models are running
+    for (const model of this.config.models) {
+      progress.modelProgress[model.name] = 'running';
+    }
+    this.progressCallback?.(progress);
+
+    // Get predictions from all models
+    const predictions = await this.llmManager.predictAll(image.URL, image.Description);
+    
+    // Calculate scores
+    const scores = ScoringSystem.calculateScores(predictions, actualYear, actualLocation);
+
+    return {
+      imageUrl: image.URL,
+      actualYear,
+      actualLocation,
+      actualCountry: image.Country,
+      description: image.Description,
+      predictions,
+      scores
+    };
+  }
+
+  private saveResults(results: BenchmarkResult[]): void {
+    const output = {
+      timestamp: new Date().toISOString(),
+      config: this.config,
+      totalImages: results.length,
+      results,
+      summary: this.generateSummary(results)
+    };
+
+    writeFileSync(this.config.outputFile!, JSON.stringify(output, null, 2));
+    console.log(`Results saved to ${this.config.outputFile}`);
+  }
+
+  private generateSummary(results: BenchmarkResult[]) {
+    const models = this.config.models;
+    const summary: Record<string, any> = {};
+
+    for (const model of models) {
+      const modelResults = results
+        .filter(r => r.scores[model.name])
+        .map(r => r.scores[model.name]);
+
+      if (modelResults.length === 0) {
+        summary[model.name] = { error: 'No valid results' };
+        continue;
+      }
+
+      const scores = modelResults.map(r => r.totalScore);
+      const yearDiffs = modelResults.map(r => r.yearDiff);
+      const distances = modelResults.map(r => r.distanceKm);
+
+      summary[model.name] = {
+        averageScore: scores.reduce((a, b) => a + b, 0) / scores.length,
+        medianScore: median(scores),
+        averageYearDiff: yearDiffs.reduce((a, b) => a + b, 0) / yearDiffs.length,
+        medianYearDiff: median(yearDiffs),
+        averageDistance: distances.reduce((a, b) => a + b, 0) / distances.length,
+        medianDistance: median(distances),
+        perfectYears: yearDiffs.filter(d => d === 0).length,
+        perfectLocations: distances.filter(d => d <= 0.05).length, // 50m or less
+        totalResults: modelResults.length
+      };
+    }
+
+    return summary;
+  }
+}
+
+function median(arr: number[]): number {
+  const sorted = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
