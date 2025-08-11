@@ -101,14 +101,12 @@ export const BenchmarkCLI: React.FC<CLIProps> = ({
       )}
 
       {/* Results Summary */}
-      {progress.completed.length > 0 && (
-        <Box flexDirection="column" marginBottom={1}>
-          <Text bold color="green">
-            Results Summary:
-          </Text>
-          <ResultsTable stats={aggregateStats} />
-        </Box>
-      )}
+      <Box flexDirection="column" marginBottom={1}>
+        <Text bold color="green">
+          Results Summary:
+        </Text>
+        <ResultsTable stats={aggregateStats} />
+      </Box>
 
       {/* Completion Message */}
       {isComplete && (
@@ -142,8 +140,6 @@ const ModelStatus: React.FC<{ status: string }> = ({ status }) => {
 };
 
 const ResultsTable: React.FC<{ stats: any[] }> = ({ stats }) => {
-  if (stats.length === 0) return null;
-
   return <Table data={stats} />;
 };
 
@@ -151,31 +147,30 @@ function calculateAggregateStats(
   results: BenchmarkResult[],
   models: ModelConfig[]
 ) {
-  if (results.length === 0) return [];
-
   const stats = models.map((model) => {
     const modelResults = results
       .filter((r) => r.scores[model.name])
-      .map((r) => r.scores[model.name]);
+      .map((r) => r.scores[model.name])
+      .filter((score) => score !== undefined);
 
     if (modelResults.length === 0) {
       return {
         Model: model.name,
-        "Avg Score": "N/A",
-        "Avg Year Diff": "N/A",
-        "Avg Distance": "N/A",
+        "Avg Score": "-",
+        "Avg Year Diff": "-",
+        "Avg Distance": "-",
         Samples: 0,
       };
     }
 
     const avgTotalScore =
-      modelResults.reduce((sum, s) => sum + s.totalScore, 0) /
+      modelResults.reduce((sum, s) => sum + s!.totalScore, 0) /
       modelResults.length;
     const avgYearDiff =
-      modelResults.reduce((sum, s) => sum + s.yearDiff, 0) /
+      modelResults.reduce((sum, s) => sum + s!.yearDiff, 0) /
       modelResults.length;
     const avgDistance =
-      modelResults.reduce((sum, s) => sum + s.distanceKm, 0) /
+      modelResults.reduce((sum, s) => sum + s!.distanceKm, 0) /
       modelResults.length;
 
     return {
