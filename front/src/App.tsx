@@ -1,5 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEffect, useState } from "react";
+import { BenchmarkMap } from "./components/BenchmarkMap";
+import { IndividualResultMap } from "./components/IndividualResultMap";
 import "./index.css";
 
 interface BenchmarkData {
@@ -123,7 +125,7 @@ function ResultCard({ result }: { result: any }) {
         <CardTitle className="text-xl">Image Result</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Image and Actual Data */}
           <div className="space-y-4">
             <img
@@ -150,7 +152,13 @@ function ResultCard({ result }: { result: any }) {
             </div>
           </div>
 
-          {/* Predictions */}
+          {/* Individual Map */}
+          <div className="space-y-4">
+            <h4 className="font-semibold">Geographic Predictions</h4>
+            <IndividualResultMap result={result} />
+          </div>
+
+          {/* Model Predictions */}
           <div className="space-y-4">
             <h4 className="font-semibold">Model Predictions</h4>
             {Object.entries(result.predictions).map(
@@ -257,6 +265,12 @@ export function App() {
         {benchmarkData.results.map((result, index) => (
           <ResultCard key={index} result={result} />
         ))}
+      </div>
+
+      {/* Overall Geographic Overview */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold mb-4">Overall Geographic Overview</h2>
+        <BenchmarkMap results={benchmarkData.results} />
       </div>
     </div>
   );
