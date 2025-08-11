@@ -46,10 +46,10 @@ Provide your answer in the specified JSON format with your confidence level and 
 
 export function createPrompt(imageUrl: string, description?: string): string {
   let prompt = USER_PROMPT_TEMPLATE;
-  
+
   if (description) {
     prompt += `\n\nAdditional context (but make your own independent analysis): ${description}`;
   }
-  
+
   return prompt;
 }

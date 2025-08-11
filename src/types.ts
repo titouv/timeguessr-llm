@@ -33,18 +33,21 @@ export interface BenchmarkResult {
   actualCountry: string;
   description: string;
   predictions: Record<string, LLMPrediction>;
-  scores: Record<string, {
-    yearScore: number;
-    locationScore: number;
-    totalScore: number;
-    yearDiff: number;
-    distanceKm: number;
-  }>;
+  scores: Record<
+    string,
+    {
+      yearScore: number;
+      locationScore: number;
+      totalScore: number;
+      yearDiff: number;
+      distanceKm: number;
+    }
+  >;
 }
 
 export interface ModelConfig {
   name: string;
-  provider: 'openai' | 'anthropic' | 'google' | 'custom';
+  provider: "openai" | "anthropic" | "google" | "custom";
   model: string;
   apiKey?: string;
   maxTokens?: number;
