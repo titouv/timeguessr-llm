@@ -1,13 +1,13 @@
 {
   "name": "timeguessr-llm",
-  "module": "simple-index.ts",
+  "module": "index.tsx",
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun run simple-index.ts",
-    "build": "bun build simple-index.ts --outdir ./dist",
-    "start": "bun run dist/simple-index.js",
-    "benchmark": "bun run simple-index.ts"
+    "dev": "bun run index.tsx",
+    "build": "bun build index.tsx --outdir ./dist",
+    "start": "bun run dist/index.js",
+    "benchmark": "bun run index.tsx"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.1",
