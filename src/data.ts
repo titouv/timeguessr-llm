@@ -21,21 +21,40 @@ export class DataLoader {
         }
       }
 
+      const validImages = this.data.filter(this.isValidTimeGuessrImage);
+      const invalidCount = this.data.length - validImages.length;
+
       console.log(`Loaded ${this.data.length} images from dataset`);
+      if (invalidCount > 0) {
+        console.log(
+          `⚠️  Found ${invalidCount} invalid items that will be filtered out`
+        );
+
+        // Log some examples of invalid items for debugging
+        const invalidItems = this.data.filter(
+          (item) => !this.isValidTimeGuessrImage(item)
+        );
+        console.log(`Example invalid items:`, invalidItems.slice(0, 3));
+      }
     } catch (error) {
       throw new Error(`Failed to load data from ${this.jsonlPath}: ${error}`);
     }
   }
 
   public getAllImages(): TimeGuessrImage[] {
-    return [...this.data].filter((i) => typeof i == "object");
+    return [...this.data].filter(this.isValidTimeGuessrImage);
   }
 
   public getRandomImages(count: number): TimeGuessrImage[] {
-    const shuffled = [...this.data].sort(() => Math.random() - 0.5);
-    const sliced = shuffled.slice(0, Math.min(count, shuffled.length));
-    console.log(sliced);
-    return sliced.filter((i) => typeof i == "object");
+    // Filter valid images first, then shuffle
+    const validImages = this.data.filter(this.isValidTimeGuessrImage);
+    const shuffled = [...validImages].sort(() => Math.random() - 0.5);
+    const selected = shuffled.slice(0, Math.min(count, shuffled.length));
+
+    console.log(
+      `Selected ${selected.length} valid images out of ${count} requested`
+    );
+    return selected;
   }
 
   public getImagesByYear(
@@ -73,4 +92,19 @@ export class DataLoader {
       countryCount: countries.length,
     };
   }
+
+  private isValidTimeGuessrImage = (item: any): item is TimeGuessrImage => {
+    return (
+      typeof item === "object" &&
+      item !== null &&
+      typeof item.URL === "string" &&
+      typeof item.Year === "string" &&
+      typeof item.Location === "object" &&
+      item.Location !== null &&
+      typeof item.Location.lat === "number" &&
+      typeof item.Location.lng === "number" &&
+      typeof item.Description === "string" &&
+      typeof item.Country === "string"
+    );
+  };
 }
