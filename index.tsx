@@ -12,17 +12,29 @@ import { google } from "@ai-sdk/google";
 
 const program = new Command();
 
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import {
+  createOpenRouter,
+  type LanguageModelV2,
+} from "@openrouter/ai-sdk-provider";
+import { wrapLanguageModel } from "ai";
+import { cacheMiddleware } from "./src/cache-middleware.js";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
 });
 
+function wrapWithCache(model: LanguageModelV2) {
+  return wrapLanguageModel({
+    model,
+    middleware: cacheMiddleware,
+  });
+}
+
 // Default model configurations
 const DEFAULT_MODELS: ModelConfig[] = [
   {
     name: "google/gemini-2.0-flash-001",
-    llm: google("gemini-2.0-flash-001"),
+    llm: wrapWithCache(google("gemini-2.0-flash-001")),
   },
   // {
   //   name: "google/gemini-2.5-flash-lite",
@@ -30,7 +42,7 @@ const DEFAULT_MODELS: ModelConfig[] = [
   // },
   {
     name: "google/gemini-2.5-pro",
-    llm: google("gemini-2.5-pro"),
+    llm: wrapWithCache(google("gemini-2.5-pro")),
   },
   // {
   //   name: "openai/gpt-5-nano",
