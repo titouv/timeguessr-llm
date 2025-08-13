@@ -4,14 +4,32 @@ import type { ModelConfig, LLMPrediction } from "./types.js";
 import { SYSTEM_PROMPT, createPrompt } from "./prompts.js";
 
 // Schema for LLM response validation
+// const PredictionSchema = z.object({
+//   year: z.number().int().min(1800).max(2024),
+//   location: z.object({
+//     lat: z.number().min(-90).max(90),
+//     lng: z.number().min(-180).max(180),
+//   }),
+//   confidence: z.number().min(0).max(1).optional(),
+//   reasoning: z.string().optional(),
+// });
 const PredictionSchema = z.object({
-  year: z.number().int().min(1800).max(2024),
+  year: z
+    .number()
+    .int()
+    .describe("The year of the image, must be between 1800 and 2024"),
   location: z.object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
+    lat: z
+      .number()
+      .describe("The latitude of the image, must be between -90 and 90"),
+    lng: z
+      .number()
+      .describe("The longitude of the image, must be between -180 and 180"),
   }),
-  confidence: z.number().min(0).max(1).optional(),
-  reasoning: z.string().optional(),
+  confidence: z
+    .number()
+    .describe("The confidence in the prediction, must be between 0 and 1"),
+  reasoning: z.string(),
 });
 
 export class LLMProvider {
@@ -55,7 +73,6 @@ export class LLMProvider {
           ],
         },
       ];
-      console.dir(messages, { depth: null });
 
       const result = await generateObject({
         model,

@@ -12,6 +12,12 @@ import { google } from "@ai-sdk/google";
 
 const program = new Command();
 
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+
+const openrouter = createOpenRouter({
+  apiKey: process.env.OPENROUTER_API_KEY,
+});
+
 // Default model configurations
 const DEFAULT_MODELS: ModelConfig[] = [
   {
@@ -25,6 +31,14 @@ const DEFAULT_MODELS: ModelConfig[] = [
   {
     name: "google/gemini-2.5-pro",
     llm: google("gemini-2.5-pro"),
+  },
+  {
+    name: "openai/gpt-5-nano",
+    llm: openrouter.chat("openai/gpt-5-nano"),
+  },
+  {
+    name: "openai/gpt-4o-2024-11-20",
+    llm: openrouter.chat("openai/gpt-4o-2024-11-20"),
   },
 ] as const;
 
