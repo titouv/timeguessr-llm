@@ -163,6 +163,10 @@ export class BenchmarkRunner {
         .filter((r) => r.scores[model.name])
         .map((r) => r.scores[model.name]);
 
+      const modelPredictions = results
+        .filter((r) => r.predictions[model.name])
+        .map((r) => r.predictions[model.name]);
+
       if (modelResults.length === 0) {
         summary[model.name] = { error: "No valid results" };
         continue;
@@ -171,6 +175,9 @@ export class BenchmarkRunner {
       const scores = modelResults.map((r) => r.totalScore);
       const yearDiffs = modelResults.map((r) => r.yearDiff);
       const distances = modelResults.map((r) => r.distanceKm);
+      const generationTimes = modelPredictions
+        .map((p) => p.generationTimeMs)
+        .filter((t): t is number => t !== undefined);
 
       summary[model.name] = {
         averageScore: scores.reduce((a, b) => a + b, 0) / scores.length,
@@ -184,6 +191,14 @@ export class BenchmarkRunner {
         perfectYears: yearDiffs.filter((d) => d === 0).length,
         perfectLocations: distances.filter((d) => d <= 0.05).length, // 50m or less
         totalResults: modelResults.length,
+        averageGenerationTimeMs:
+          generationTimes.length > 0
+            ? generationTimes.reduce((a, b) => a + b, 0) /
+              generationTimes.length
+            : 0,
+        medianGenerationTimeMs:
+          generationTimes.length > 0 ? median(generationTimes) : 0,
+        totalGenerationTimeMs: generationTimes.reduce((a, b) => a + b, 0),
       };
     }
 

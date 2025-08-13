@@ -30,6 +30,8 @@ export class LLMProvider {
       throw new Error("Image URL is required");
     }
 
+    const startTime = performance.now();
+
     try {
       const model = this.getModel();
       const prompt = createPrompt(imageUrl);
@@ -62,7 +64,13 @@ export class LLMProvider {
         messages,
       });
 
-      return result.object;
+      const endTime = performance.now();
+      const generationTimeMs = endTime - startTime;
+
+      return {
+        ...result.object,
+        generationTimeMs,
+      };
     } catch (error) {
       console.error(`Error with ${this.config.name}:`, error);
       throw new Error(

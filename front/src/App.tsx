@@ -51,6 +51,7 @@ interface BenchmarkData {
         };
         confidence: number;
         reasoning: string;
+        generationTimeMs?: number;
       }
     >;
     scores: Record<
@@ -77,6 +78,9 @@ interface BenchmarkData {
       perfectYears: number;
       perfectLocations: number;
       totalResults: number;
+      averageGenerationTimeMs: number;
+      medianGenerationTimeMs: number;
+      totalGenerationTimeMs: number;
     }
   >;
 }
@@ -125,6 +129,18 @@ function SummaryCard({
             <div className="font-semibold">Perfect Locations</div>
             <div className="text-lg text-green-600">
               {summary.perfectLocations}
+            </div>
+          </div>
+          <div>
+            <div className="font-semibold">Avg Generation Time</div>
+            <div className="text-lg">
+              {(summary.averageGenerationTimeMs / 1000).toFixed(1)}s
+            </div>
+          </div>
+          <div>
+            <div className="font-semibold">Total Generation Time</div>
+            <div className="text-lg">
+              {(summary.totalGenerationTimeMs / 1000).toFixed(1)}s
             </div>
           </div>
         </div>
@@ -198,6 +214,12 @@ function ResultCard({ result }: { result: any }) {
                         <strong>Confidence:</strong>{" "}
                         {(prediction.confidence * 100).toFixed(0)}%
                       </div>
+                      {prediction.generationTimeMs && (
+                        <div>
+                          <strong>Generation Time:</strong>{" "}
+                          {(prediction.generationTimeMs / 1000).toFixed(2)}s
+                        </div>
+                      )}
                     </div>
                     <div className="bg-green-50 p-2 rounded text-sm">
                       <strong>
@@ -292,6 +314,9 @@ function RankingsTable({ benchmarkData }: { benchmarkData: BenchmarkData }) {
                 <th className="text-right p-2 font-semibold">
                   Perfect Locations
                 </th>
+                <th className="text-right p-2 font-semibold">
+                  Avg Gen Time (s)
+                </th>
                 <th className="text-right p-2 font-semibold">Total Results</th>
               </tr>
             </thead>
@@ -317,6 +342,9 @@ function RankingsTable({ benchmarkData }: { benchmarkData: BenchmarkData }) {
                   </td>
                   <td className="p-2 text-right text-green-600">
                     {model.perfectLocations}
+                  </td>
+                  <td className="p-2 text-right">
+                    {(model.averageGenerationTimeMs / 1000).toFixed(2)}
                   </td>
                   <td className="p-2 text-right">{model.totalResults}</td>
                 </tr>
@@ -344,6 +372,7 @@ function PerformanceCharts({
       averageDistance: summary.averageDistance,
       perfectYears: summary.perfectYears,
       perfectLocations: summary.perfectLocations,
+      averageGenerationTimeMs: summary.averageGenerationTimeMs,
     })
   );
 
@@ -486,6 +515,37 @@ function PerformanceCharts({
                 dataKey="perfectLocations"
                 fill="#FFBB28"
                 name="Perfect Locations"
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Generation Time Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Generation Time Comparison</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                dataKey="fullName"
+                tickFormatter={(value: string) =>
+                  value.length > 15 ? value.substring(0, 12) + "..." : value
+                }
+              />
+              <YAxis />
+              <Tooltip
+                labelFormatter={(label) => String(label)}
+                formatter={(value) => `${(Number(value) / 1000).toFixed(2)}s`}
+              />
+              <Legend />
+              <Bar
+                dataKey="averageGenerationTimeMs"
+                fill="#9333EA"
+                name="Avg Generation Time (ms)"
               />
             </BarChart>
           </ResponsiveContainer>

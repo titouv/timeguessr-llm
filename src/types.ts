@@ -26,6 +26,7 @@ export interface LLMPrediction {
   location: Location;
   confidence?: number;
   reasoning?: string;
+  generationTimeMs?: number;
 }
 
 export interface BenchmarkResult {

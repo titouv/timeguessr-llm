@@ -61,6 +61,7 @@ interface IndividualResultMapProps {
         };
         confidence: number;
         reasoning: string;
+        generationTimeMs?: number;
       }
     >;
     scores: Record<
@@ -233,6 +234,12 @@ export function IndividualResultMap({ result }: IndividualResultMapProps) {
                             <strong>Confidence:</strong>{" "}
                             {(prediction.confidence * 100).toFixed(0)}%
                           </div>
+                          {prediction.generationTimeMs && (
+                            <div>
+                              <strong>Generation Time:</strong>{" "}
+                              {(prediction.generationTimeMs / 1000).toFixed(2)}s
+                            </div>
+                          )}
                         </div>
                         <div className="bg-green-50 p-2 rounded text-sm">
                           <strong>Score: {score.totalScore.toFixed(0)}</strong>
