@@ -363,8 +363,8 @@ function PerformanceCharts({
 }: {
   benchmarkData: BenchmarkData;
 }) {
-  const chartData = Object.entries(benchmarkData.summary).map(
-    ([modelName, summary]) => ({
+  const chartData = Object.entries(benchmarkData.summary)
+    .map(([modelName, summary]) => ({
       fullName: modelName,
       averageScore: summary.averageScore,
       medianScore: summary.medianScore,
@@ -373,8 +373,8 @@ function PerformanceCharts({
       perfectYears: summary.perfectYears,
       perfectLocations: summary.perfectLocations,
       averageGenerationTimeMs: summary.averageGenerationTimeMs,
-    })
-  );
+    }))
+    .sort((a, b) => b.averageScore - a.averageScore);
 
   const COLORS = [
     "#0088FE",
