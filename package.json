@@ -7,7 +7,8 @@
     "dev": "bun run index.tsx",
     "build": "bun build index.tsx --outdir ./dist",
     "start": "bun run dist/index.js",
-    "benchmark": "bun run index.tsx"
+    "benchmark": "bun run index.tsx",
+    "front": "cd front && bun run dev"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.1",
