@@ -88,7 +88,7 @@ export const BenchmarkCLI: React.FC<CLIProps> = ({
           <Box flexDirection="column" marginTop={1}>
             {models.map((model) => (
               <Box key={model.name} flexDirection="row">
-                <Box width={15}>
+                <Box width={30}>
                   <Text>{model.name}:</Text>
                 </Box>
                 <ModelStatus
