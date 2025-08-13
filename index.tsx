@@ -24,22 +24,22 @@ const DEFAULT_MODELS: ModelConfig[] = [
     name: "google/gemini-2.0-flash-001",
     llm: google("gemini-2.0-flash-001"),
   },
-  {
-    name: "google/gemini-2.5-flash-lite",
-    llm: google("gemini-2.5-flash-lite"),
-  },
+  // {
+  //   name: "google/gemini-2.5-flash-lite",
+  //   llm: google("gemini-2.5-flash-lite"),
+  // },
   {
     name: "google/gemini-2.5-pro",
     llm: google("gemini-2.5-pro"),
   },
-  {
-    name: "openai/gpt-5-nano",
-    llm: openrouter.chat("openai/gpt-5-nano"),
-  },
-  {
-    name: "openai/gpt-4o-2024-11-20",
-    llm: openrouter.chat("openai/gpt-4o-2024-11-20"),
-  },
+  // {
+  //   name: "openai/gpt-5-nano",
+  //   llm: openrouter.chat("openai/gpt-5-nano"),
+  // },
+  // {
+  //   name: "openai/gpt-4o-2024-11-20",
+  //   llm: openrouter.chat("openai/gpt-4o-2024-11-20"),
+  // },
 ] as const;
 
 interface CLIState {

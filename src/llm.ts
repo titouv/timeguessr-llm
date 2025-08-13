@@ -136,6 +136,46 @@ export class LLMManager {
     return predictions;
   }
 
+  async predictAllWithCallback(
+    imageUrl: string,
+    onModelComplete: (
+      modelName: string,
+      prediction?: LLMPrediction,
+      error?: Error
+    ) => void
+  ): Promise<Record<string, LLMPrediction>> {
+    const predictions: Record<string, LLMPrediction> = {};
+    const errors: Record<string, Error> = {};
+
+    // Run all predictions in parallel but notify as each completes
+    const promises = Array.from(this.providers.entries()).map(
+      async ([name, provider]) => {
+        try {
+          const prediction = await provider.predict(imageUrl);
+          predictions[name] = prediction;
+          onModelComplete(name, prediction);
+        } catch (error) {
+          const err = error as Error;
+          errors[name] = err;
+          console.warn(`Failed to get prediction from ${name}:`, error);
+          onModelComplete(name, undefined, err);
+        }
+      }
+    );
+
+    await Promise.allSettled(promises);
+
+    if (Object.keys(predictions).length === 0) {
+      throw new Error(
+        `All models failed to generate predictions. Errors: ${JSON.stringify(
+          errors
+        )}`
+      );
+    }
+
+    return predictions;
+  }
+
   getModelNames(): string[] {
     return Array.from(this.providers.keys());
   }

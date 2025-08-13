@@ -11,6 +11,15 @@ interface BenchmarkProgress {
   completed: BenchmarkResult[];
   currentImageUrl?: string;
   modelProgress: Record<string, "pending" | "running" | "completed" | "error">;
+  // Partial results for the current image as models complete
+  currentImagePartialResults: Record<
+    string,
+    {
+      prediction?: any;
+      score?: any;
+      error?: string;
+    }
+  >;
 }
 
 interface CLIProps {
@@ -54,7 +63,11 @@ export const BenchmarkCLI: React.FC<CLIProps> = ({
     progress.totalImages > 0 ? progress.currentImage / progress.totalImages : 0;
 
   // Calculate aggregate statistics
-  const aggregateStats = calculateAggregateStats(progress.completed, models);
+  const aggregateStats = calculateAggregateStats(
+    progress.completed,
+    models,
+    progress.currentImagePartialResults
+  );
 
   return (
     <Box flexDirection="column" padding={1}>
@@ -145,7 +158,15 @@ const ResultsTable: React.FC<{ stats: any[] }> = ({ stats }) => {
 
 function calculateAggregateStats(
   results: BenchmarkResult[],
-  models: ModelConfig[]
+  models: ModelConfig[],
+  currentImagePartialResults?: Record<
+    string,
+    {
+      prediction?: any;
+      score?: any;
+      error?: string;
+    }
+  >
 ) {
   const stats = models.map((model) => {
     const modelResults = results
@@ -153,32 +174,50 @@ function calculateAggregateStats(
       .map((r) => r.scores[model.name])
       .filter((score) => score !== undefined);
 
-    if (modelResults.length === 0) {
+    // Include current partial result if available
+    const currentResult = currentImagePartialResults?.[model.name];
+    const allResults = [...modelResults];
+    if (currentResult?.score) {
+      allResults.push(currentResult.score);
+    }
+
+    if (allResults.length === 0) {
       return {
         Model: model.name,
         "Avg Score": "-",
         "Avg Year Diff": "-",
         "Avg Distance": "-",
         Samples: 0,
+        Status: currentResult?.error
+          ? "Error"
+          : currentImagePartialResults?.[model.name]
+          ? "Running"
+          : "-",
       };
     }
 
     const avgTotalScore =
-      modelResults.reduce((sum, s) => sum + s!.totalScore, 0) /
-      modelResults.length;
+      allResults.reduce((sum, s) => sum + s!.totalScore, 0) / allResults.length;
     const avgYearDiff =
-      modelResults.reduce((sum, s) => sum + s!.yearDiff, 0) /
-      modelResults.length;
+      allResults.reduce((sum, s) => sum + s!.yearDiff, 0) / allResults.length;
     const avgDistance =
-      modelResults.reduce((sum, s) => sum + s!.distanceKm, 0) /
-      modelResults.length;
+      allResults.reduce((sum, s) => sum + s!.distanceKm, 0) / allResults.length;
+
+    const status = currentResult?.error
+      ? "Error"
+      : currentResult?.score
+      ? "Done"
+      : currentImagePartialResults?.[model.name] !== undefined
+      ? "Running"
+      : "Done";
 
     return {
       Model: model.name,
       "Avg Score": Math.round(avgTotalScore),
       "Avg Year Diff": avgYearDiff.toFixed(1),
       "Avg Distance": `${avgDistance.toFixed(1)} km`,
-      Samples: modelResults.length,
+      Samples: allResults.length,
+      Status: status,
     };
   });
 

@@ -16,6 +16,15 @@ export interface BenchmarkProgress {
   completed: BenchmarkResult[];
   currentImageUrl?: string;
   modelProgress: Record<string, "pending" | "running" | "completed" | "error">;
+  // Partial results for the current image as models complete
+  currentImagePartialResults: Record<
+    string,
+    {
+      prediction?: any;
+      score?: any;
+      error?: string;
+    }
+  >;
 }
 
 export class BenchmarkRunner {
@@ -53,6 +62,7 @@ export class BenchmarkRunner {
       totalImages: images.length,
       completed: [],
       modelProgress: {},
+      currentImagePartialResults: {},
     };
 
     // Process images sequentially to maintain order and provide clear progress
@@ -69,6 +79,7 @@ export class BenchmarkRunner {
         acc[model.name] = "pending";
         return acc;
       }, {} as Record<string, "pending" | "running" | "completed" | "error">);
+      progress.currentImagePartialResults = {};
 
       this.progressCallback?.(progress);
 
@@ -120,10 +131,38 @@ export class BenchmarkRunner {
     }
     this.progressCallback?.(progress);
 
-    // Get predictions from all models
-    const predictions = await this.llmManager.predictAll(image.URL);
+    // Get predictions from all models with individual completion callbacks
+    const predictions = await this.llmManager.predictAllWithCallback(
+      image.URL,
+      (modelName: string, prediction?, error?) => {
+        if (error) {
+          progress.modelProgress[modelName] = "error";
+          progress.currentImagePartialResults[modelName] = {
+            error: error.message,
+          };
+        } else if (prediction) {
+          progress.modelProgress[modelName] = "completed";
 
-    // Calculate scores
+          // Calculate score for this individual model
+          const modelPredictions = { [modelName]: prediction };
+          const modelScores = ScoringSystem.calculateScores(
+            modelPredictions,
+            actualYear,
+            actualLocation
+          );
+
+          progress.currentImagePartialResults[modelName] = {
+            prediction,
+            score: modelScores[modelName],
+          };
+        }
+
+        // Update the CLI immediately when each model completes
+        this.progressCallback?.(progress);
+      }
+    );
+
+    // Calculate final scores for all completed models
     const scores = ScoringSystem.calculateScores(
       predictions,
       actualYear,
@@ -172,11 +211,11 @@ export class BenchmarkRunner {
         continue;
       }
 
-      const scores = modelResults.map((r) => r.totalScore);
-      const yearDiffs = modelResults.map((r) => r.yearDiff);
-      const distances = modelResults.map((r) => r.distanceKm);
+      const scores = modelResults.map((r) => r!.totalScore);
+      const yearDiffs = modelResults.map((r) => r!.yearDiff);
+      const distances = modelResults.map((r) => r!.distanceKm);
       const generationTimes = modelPredictions
-        .map((p) => p.generationTimeMs)
+        .map((p) => p!.generationTimeMs)
         .filter((t): t is number => t !== undefined);
 
       summary[model.name] = {
