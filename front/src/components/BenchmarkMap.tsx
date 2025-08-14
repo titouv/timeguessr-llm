@@ -47,12 +47,24 @@ const predictionIcon = new L.Icon({
 });
 
 const modelColors = [
-  "#ef4444", // red
-  "#3b82f6", // blue
-  "#10b981", // green
-  "#f59e0b", // amber
-  "#8b5cf6", // violet
-  "#ec4899", // pink
+  //   Blue	Marker Blue 2x	Marker Blue	#2A81CB	#3274A3
+  // Gold	Marker Gold 2x	Marker Gold	#FFD326	#C1A32D
+  // Red	Marker Red 2x	Marker Red	#CB2B3E	#982E40
+  // Green	Marker Green 2x	Marker Green	#2AAD27	#31882A
+  // Orange	Marker Orange 2x	Marker Orange	#CB8427	#98652E
+  // Yellow	Marker Yellow 2x	Marker Yellow	#CAC428	#988F2E
+  // Violet	Marker Violet 2x	Marker Violet	#9C2BCB	#742E98
+  // Grey	Marker Grey 2x	Marker Grey	#7B7B7B	#6B6B6B
+  // Black	Marker Black 2x	Marker Black	#3D3D3D	#313131
+  "#2A81CB", // blue
+  "#FFD326", // gold
+  "#CB2B3E", // red
+  "#2AAD27", // green
+  "#CB8427", // orange
+  "#CAC428", // yellow
+  "#9C2BCB", // violet
+  "#7B7B7B", // grey
+  "#3D3D3D", // black
 ];
 
 interface BenchmarkMapProps {
@@ -199,14 +211,30 @@ export function BenchmarkMap({ results }: BenchmarkMapProps) {
 
                       const predictionMarkerIcon = new L.Icon({
                         iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-${
-                          ["red", "blue", "green", "orange", "violet", "pink"][
-                            modelIndex % 6
-                          ]
+                          [
+                            "blue",
+                            "gold",
+                            "red",
+                            "green",
+                            "orange",
+                            "yellow",
+                            "violet",
+                            "grey",
+                            "black",
+                          ][modelIndex % 6]
                         }.png`,
                         iconRetinaUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${
-                          ["red", "blue", "green", "orange", "violet", "pink"][
-                            modelIndex % 6
-                          ]
+                          [
+                            "blue",
+                            "gold",
+                            "red",
+                            "green",
+                            "orange",
+                            "yellow",
+                            "violet",
+                            "grey",
+                            "black",
+                          ][modelIndex % 6]
                         }.png`,
                         shadowUrl:
                           "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
