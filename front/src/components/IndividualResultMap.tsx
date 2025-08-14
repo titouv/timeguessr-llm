@@ -21,9 +21,9 @@ L.Icon.Default.mergeOptions({
 // Create custom icons for different markers
 const actualLocationIcon = new L.Icon({
   iconUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-grey.png",
   iconRetinaUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-grey.png",
   shadowUrl:
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
   iconSize: [25, 41],
@@ -116,7 +116,7 @@ export function IndividualResultMap({ result }: IndividualResultMapProps) {
         <div className="text-sm font-semibold mb-2">Map Legend</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+            <div className="w-3 h-3 bg-gray-500 rounded-full"></div>
             <span>Actual Location</span>
           </div>
           {modelEntries.map(([modelName], index) => (
@@ -153,7 +153,7 @@ export function IndividualResultMap({ result }: IndividualResultMapProps) {
             <Popup>
               <div className="max-w-sm">
                 <div className="space-y-1">
-                  <div className="font-semibold text-blue-600">
+                  <div className="font-semibold text-gray-600">
                     Actual Location
                   </div>
                   <div className="text-sm">{result.description}</div>
