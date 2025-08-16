@@ -32,13 +32,22 @@ const actualLocationIcon = new L.Icon({
   className: "actual-location-marker",
 });
 
+// Blue	Marker Blue 2x	Marker Blue	#2A81CB	#3274A3
+// Gold	Marker Gold 2x	Marker Gold	#FFD326	#C1A32D
+// Red	Marker Red 2x	Marker Red	#CB2B3E	#982E40
+// Green	Marker Green 2x	Marker Green	#2AAD27	#31882A
+// Orange	Marker Orange 2x	Marker Orange	#CB8427	#98652E
+// Yellow	Marker Yellow 2x	Marker Yellow	#CAC428	#988F2E
+// Violet	Marker Violet 2x	Marker Violet	#9C2BCB	#742E98
+
 const modelColors = [
-  "#ef4444", // red
-  "#3b82f6", // blue
-  "#10b981", // green
-  "#f59e0b", // amber
-  "#8b5cf6", // violet
-  "#ec4899", // pink
+  "#2A81CB", // Blue
+  "#FFD326", // Gold
+  "#CB2B3E", // Red
+  "#2AAD27", // Green
+  "#CB8427", // Orange
+  "#CAC428", // Yellow
+  "#9C2BCB", // Violet
 ];
 
 interface IndividualResultMapProps {
@@ -179,13 +188,13 @@ export function IndividualResultMap({ result }: IndividualResultMapProps) {
 
             const predictionMarkerIcon = new L.Icon({
               iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-${
-                ["red", "blue", "green", "orange", "violet", "pink"][
-                  modelIndex % 6
+                ["blue", "gold", "red", "green", "orange", "yellow", "violet"][
+                  modelIndex % 7
                 ]
               }.png`,
               iconRetinaUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${
-                ["red", "blue", "green", "orange", "violet", "pink"][
-                  modelIndex % 6
+                ["blue", "gold", "red", "green", "orange", "yellow", "violet"][
+                  modelIndex % 7
                 ]
               }.png`,
               shadowUrl:
