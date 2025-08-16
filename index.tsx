@@ -18,40 +18,87 @@ import {
 } from "@openrouter/ai-sdk-provider";
 import { wrapLanguageModel } from "ai";
 import { cacheMiddleware } from "./src/cache-middleware.js";
+import { gateway } from "@ai-sdk/gateway";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
 });
 
-function wrapWithCache(model: LanguageModelV2) {
-  return wrapLanguageModel({
-    model,
-    middleware: cacheMiddleware,
-  });
-}
-
 // Default model configurations
 const DEFAULT_MODELS: ModelConfig[] = [
-  {
-    name: "google/gemini-2.0-flash-001",
-    llm: wrapWithCache(google("gemini-2.0-flash-001")),
-  },
-  // {
-  //   name: "google/gemini-2.5-flash-lite",
-  //   llm: google("gemini-2.5-flash-lite"),
-  // },
+  /* Proprietary models */
+  // Gemini models
   {
     name: "google/gemini-2.5-pro",
-    llm: wrapWithCache(google("gemini-2.5-pro")),
+    llm: google("gemini-2.5-pro"),
+  },
+  {
+    name: "google/gemini-2.0-flash-001",
+    llm: google("gemini-2.0-flash-001"),
+  },
+  {
+    name: "google/gemini-2.5-flash-lite",
+    llm: google("gemini-2.5-flash-lite"),
+  },
+  // OpenAI models
+  {
+    name: "openai/gpt-5-nano",
+    llm: gateway("openai/gpt-5-nano"),
+  },
+  {
+    name: "openai/gpt-5-mini",
+    llm: gateway("openai/gpt-5-mini"),
+  },
+  {
+    name: "openai/gpt-5",
+    llm: gateway("openai/gpt-5"),
   },
   // {
-  //   name: "openai/gpt-5-nano",
-  //   llm: openrouter.chat("openai/gpt-5-nano"),
+  //   name: "openai/gpt-5-chat",
+  //   llm: openrouter.chat("openai/gpt-5-chat"),
+  // },
+  {
+    name: "openai/gpt-4o",
+    llm: openrouter.chat("openai/gpt-4o"),
+  },
+  // Anthropic models
+  {
+    name: "anthropic/claude-sonnet-4",
+    llm: gateway("anthropic/claude-sonnet-4"),
+  },
+  {
+    name: "anthropic/claude-opus-4",
+    llm: gateway("anthropic/claude-opus-4"),
+  },
+  // Mistral models
+  // {
+  //   name: "mistral/magistral-medium",
+  //   llm: gateway("mistral/magistral-medium"),
+  // },
+  /* Non-proprietary models */
+  // Gemma models
+  {
+    name: "google/gemma-3-27b-it",
+    llm: google("gemma-3-27b-it"),
+  },
+  {
+    name: "meta-llama/llama-4-maverick",
+    llm: openrouter.chat("meta-llama/llama-4-maverick"),
+  },
+  // Mistral models
+  // {
+  //   name: "mistral/mistral-small",
+  //   llm: gateway("mistral/mistral-small"),
   // },
   // {
-  //   name: "openai/gpt-4o-2024-11-20",
-  //   llm: openrouter.chat("openai/gpt-4o-2024-11-20"),
+  //   name: "mistral/magistral-small",
+  //   llm: gateway("mistral/magistral-small"),
   // },
+  // Qwen models
+  {
+    name: "qwen/qwen2.5-vl-72b-instruct",
+    llm: openrouter.chat("qwen/qwen2.5-vl-72b-instruct"),
+  },
 ] as const;
 
 interface CLIState {
@@ -174,9 +221,10 @@ program
 
       // Parse model selection
       const selectedModels = parseModelSelection(options.models);
+      const wrappedModels = wrapModelsWithCache(selectedModels);
 
       const config: BenchmarkConfig = {
-        models: selectedModels,
+        models: wrappedModels,
         maxImages: parseInt(options.maxImages),
         concurrency: parseInt(options.concurrency),
         skipErrors: options.skipErrors,
@@ -241,6 +289,16 @@ program
       process.exit(1);
     }
   });
+
+function wrapModelsWithCache(models: ModelConfig[]): ModelConfig[] {
+  return models.map((model) => ({
+    ...model,
+    llm: wrapLanguageModel({
+      model: model.llm,
+      middleware: cacheMiddleware,
+    }),
+  }));
+}
 
 function parseModelSelection(modelsStr: string): ModelConfig[] {
   const modelMap = DEFAULT_MODELS.reduce((acc, model) => {

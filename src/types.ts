@@ -1,3 +1,4 @@
+import type { LanguageModelV2 } from "@ai-sdk/provider";
 import type { LanguageModel } from "ai";
 
 export interface Location {
@@ -50,7 +51,7 @@ export interface BenchmarkResult {
 
 export interface ModelConfig {
   name: string;
-  llm: LanguageModel;
+  llm: LanguageModelV2;
 }
 
 export interface BenchmarkConfig {

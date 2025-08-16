@@ -22,7 +22,7 @@ const getCacheKey = (params: any): string => {
 export const cacheMiddleware: LanguageModelV2Middleware = {
   wrapGenerate: async ({ doGenerate, params, model }) => {
     const cacheKey = getCacheKey({ params, model });
-    console.log("cacheKey for generation of model", model, cacheKey);
+    // console.log("cacheKey for generation of model", model, cacheKey);
 
     const cached = (await storage.getItem(cacheKey)) as Awaited<
       ReturnType<LanguageModelV2["doGenerate"]>

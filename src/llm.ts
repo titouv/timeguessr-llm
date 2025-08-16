@@ -1,4 +1,4 @@
-import { generateObject, type ModelMessage } from "ai";
+import { generateObject, generateText, type ModelMessage } from "ai";
 import { z } from "zod";
 import type { ModelConfig, LLMPrediction } from "./types.js";
 import { SYSTEM_PROMPT, createPrompt } from "./prompts.js";
@@ -74,20 +74,44 @@ export class LLMProvider {
         },
       ];
 
-      const result = await generateObject({
-        model,
-        system: SYSTEM_PROMPT,
-        schema: PredictionSchema,
-        messages,
-      });
+      if (model.modelId == "gemma-3-27b-it") {
+        const result = await generateText({
+          model,
+          system: SYSTEM_PROMPT,
+          messages,
+        });
 
-      const endTime = performance.now();
-      const generationTimeMs = endTime - startTime;
+        const json = result.text
+          .replaceAll("```json", "")
+          .replaceAll("```", "");
+        const parsed = JSON.parse(json);
 
-      return {
-        ...result.object,
-        generationTimeMs,
-      };
+        const endTime = performance.now();
+        const generationTimeMs = endTime - startTime;
+
+        return {
+          ...parsed,
+          generationTimeMs,
+        };
+      } else {
+        const result = await generateObject({
+          model,
+          system: SYSTEM_PROMPT,
+          schema: PredictionSchema,
+          messages,
+          experimental_repairText: async ({ text, error }) => {
+            return text.replaceAll("```json", "").replaceAll("```", "");
+          },
+        });
+
+        const endTime = performance.now();
+        const generationTimeMs = endTime - startTime;
+
+        return {
+          ...result.object,
+          generationTimeMs,
+        };
+      }
     } catch (error) {
       console.error(`Error with ${this.config.name}:`, error);
       throw new Error(
