@@ -66,7 +66,8 @@ export const BenchmarkCLI: React.FC<CLIProps> = ({
   const aggregateStats = calculateAggregateStats(
     progress.completed,
     models,
-    progress.currentImagePartialResults
+    progress.currentImagePartialResults,
+    isComplete
   );
 
   return (
@@ -166,7 +167,8 @@ function calculateAggregateStats(
       score?: any;
       error?: string;
     }
-  >
+  >,
+  isComplete?: boolean
 ) {
   const stats = models.map((model) => {
     const modelResults = results
@@ -174,10 +176,10 @@ function calculateAggregateStats(
       .map((r) => r.scores[model.name])
       .filter((score) => score !== undefined);
 
-    // Include current partial result if available
+    // Include current partial result if available and benchmark is not complete
     const currentResult = currentImagePartialResults?.[model.name];
     const allResults = [...modelResults];
-    if (currentResult?.score) {
+    if (currentResult?.score && !isComplete) {
       allResults.push(currentResult.score);
     }
 
@@ -190,7 +192,7 @@ function calculateAggregateStats(
         Samples: 0,
         Status: currentResult?.error
           ? "Error"
-          : currentImagePartialResults?.[model.name]
+          : !isComplete && currentImagePartialResults?.[model.name]
           ? "Running"
           : "-",
       };
@@ -205,9 +207,9 @@ function calculateAggregateStats(
 
     const status = currentResult?.error
       ? "Error"
-      : currentResult?.score
+      : currentResult?.score && !isComplete
       ? "Done"
-      : currentImagePartialResults?.[model.name] !== undefined
+      : !isComplete && currentImagePartialResults?.[model.name] !== undefined
       ? "Running"
       : "Done";
 
