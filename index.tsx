@@ -278,8 +278,16 @@ program
       );
       console.log("");
       console.log(chalk.cyan("Countries:"));
-      stats.countries.forEach((country) => {
-        const count = dataLoader.getImagesByCountry(country).length;
+
+      // Get counts for each country and sort by count descending
+      const countryCounts = stats.countries
+        .map((country) => ({
+          country,
+          count: dataLoader.getImagesByCountry(country).length,
+        }))
+        .sort((a, b) => b.count - a.count);
+
+      countryCounts.forEach(({ country, count }) => {
         console.log(chalk.white(`  ${country}: ${chalk.yellow(count)} images`));
       });
     } catch (error) {
