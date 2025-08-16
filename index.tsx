@@ -71,10 +71,11 @@ const DEFAULT_MODELS: ModelConfig[] = [
     llm: gateway("anthropic/claude-opus-4"),
   },
   // Mistral models
-  // {
-  //   name: "mistral/magistral-medium",
-  //   llm: gateway("mistral/magistral-medium"),
-  // },
+  {
+    name: "mistralai/mistral-medium-3.1",
+    llm: openrouter.chat("mistralai/mistral-medium-3.1"),
+  },
+
   /* Non-proprietary models */
   // Gemma models
   {
@@ -86,14 +87,11 @@ const DEFAULT_MODELS: ModelConfig[] = [
     llm: openrouter.chat("meta-llama/llama-4-maverick"),
   },
   // Mistral models
-  // {
-  //   name: "mistral/mistral-small",
-  //   llm: gateway("mistral/mistral-small"),
-  // },
-  // {
-  //   name: "mistral/magistral-small",
-  //   llm: gateway("mistral/magistral-small"),
-  // },
+  {
+    name: "mistral/mistral-small",
+    llm: gateway("mistral/mistral-small"),
+  },
+
   // Qwen models
   {
     name: "qwen/qwen2.5-vl-72b-instruct",
