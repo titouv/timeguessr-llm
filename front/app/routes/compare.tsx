@@ -10,21 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  MapPin,
-  Calendar,
-  Target,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { MapPin, Target, ChevronLeft, ChevronRight } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { Route } from "./+types/compare";
 import type {
@@ -305,8 +291,6 @@ const LazyMap = ({
 
 export default function ComparePage() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [selectedModel, setSelectedModel] = useState("All Models");
-  const [yearRange, setYearRange] = useState([1900, 2024]);
 
   if (!benchmarkData) {
     return (
@@ -322,7 +306,6 @@ export default function ComparePage() {
   }
 
   const currentImage = benchmarkData.results[currentImageIndex];
-  const allModels = Object.keys(benchmarkData.summary);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % benchmarkData.results.length);
@@ -385,7 +368,7 @@ export default function ComparePage() {
         <div className="flex flex-col lg:flex-row gap-4 mb-8">
           <Card className="border-border flex-1">
             <CardContent className="pt-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-center">
                 <div className="flex items-center space-x-4">
                   <Button variant="outline" size="sm" onClick={prevImage}>
                     <ChevronLeft className="h-4 w-4" />
@@ -397,24 +380,6 @@ export default function ComparePage() {
                   <Button variant="outline" size="sm" onClick={nextImage}>
                     <ChevronRight className="h-4 w-4" />
                   </Button>
-                </div>
-                <div className="flex items-center space-x-4">
-                  <Select
-                    value={selectedModel}
-                    onValueChange={setSelectedModel}
-                  >
-                    <SelectTrigger className="w-48">
-                      <SelectValue placeholder="Filter by model" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All Models">All Models</SelectItem>
-                      {allModels.map((model) => (
-                        <SelectItem key={model} value={model}>
-                          {model}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
               </div>
             </CardContent>
@@ -484,40 +449,6 @@ export default function ComparePage() {
                 )}
               </CardContent>
             </Card>
-
-            {/* Year Slider */}
-            <Card className="border-border mt-6">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Calendar className="h-5 w-5" />
-                  <span>Temporal Filter</span>
-                </CardTitle>
-                <CardDescription>
-                  Filter predictions by year range
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <Slider
-                    value={yearRange}
-                    onValueChange={setYearRange}
-                    min={1900}
-                    max={2024}
-                    step={1}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>{yearRange[0]}</span>
-                    <span>{yearRange[1]}</span>
-                  </div>
-                  <div className="text-center">
-                    <Badge variant="outline">
-                      Range: {yearRange[1] - yearRange[0]} years
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           {/* Model Predictions */}
@@ -581,13 +512,8 @@ export default function ComparePage() {
                 <h3 className="text-lg font-semibold text-foreground">
                   Model Predictions
                 </h3>
-                {Object.entries(currentImage.predictions)
-                  .filter(
-                    ([modelName]) =>
-                      selectedModel === "All Models" ||
-                      modelName === selectedModel
-                  )
-                  .map(([modelName, prediction], index) => {
+                {Object.entries(currentImage.predictions).map(
+                  ([modelName, prediction], index) => {
                     const yearError = Math.abs(
                       prediction.year - currentImage.actualYear
                     );
@@ -668,9 +594,8 @@ export default function ComparePage() {
 
                             {/* Temporal Prediction */}
                             <div>
-                              <h4 className="font-semibold text-foreground mb-3 flex items-center space-x-2">
-                                <Calendar className="h-4 w-4" />
-                                <span>Temporal Prediction</span>
+                              <h4 className="font-semibold text-foreground mb-3">
+                                Temporal Prediction
                               </h4>
                               <div className="space-y-2 text-sm">
                                 <div className="flex justify-between">
@@ -723,7 +648,8 @@ export default function ComparePage() {
                         </CardContent>
                       </Card>
                     );
-                  })}
+                  }
+                )}
               </div>
             </div>
           </div>
