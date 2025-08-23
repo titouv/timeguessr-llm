@@ -82,9 +82,9 @@ const LazyMap = ({
   // Create custom icons
   const groundTruthIcon = new L.Icon({
     iconUrl:
-      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-grey.png",
     iconRetinaUrl:
-      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-grey.png",
     shadowUrl:
       "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
     iconSize: [25, 41],
@@ -188,7 +188,7 @@ const LazyMap = ({
           <Popup>
             <div className="max-w-sm">
               <div className="space-y-1">
-                <div className="font-semibold text-green-600">Ground Truth</div>
+                <div className="font-semibold text-gray-600">Ground Truth</div>
                 <div className="text-sm">
                   <strong>Location:</strong> {currentImage.actualCountry}
                 </div>
@@ -526,72 +526,40 @@ export default function ComparePage() {
           {/* Model Predictions */}
           <div className="xl:col-span-2">
             <div className="space-y-6">
-              {/* Geographic Predictions Map */}
+              {/* Geographic & Temporal Predictions */}
               <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
                     <MapPin className="h-5 w-5" />
-                    <span>Geographic Predictions</span>
+                    <span>Geographic & Temporal Predictions</span>
                   </CardTitle>
                   <CardDescription>
-                    Model predictions vs ground truth location
+                    Model predictions vs ground truth location and timeline
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <LazyMap
-                    currentImage={currentImage}
-                    calculateDistance={calculateDistance}
-                  />
+                  <div className="space-y-8">
+                    {/* Map Section */}
+                    <div>
+                      <h4 className="text-lg font-semibold mb-4 flex items-center space-x-2">
+                        <MapPin className="h-4 w-4" />
+                        <span>Geographic Predictions</span>
+                      </h4>
+                      <LazyMap
+                        currentImage={currentImage}
+                        calculateDistance={calculateDistance}
+                      />
+                    </div>
 
-                  {/* Map Legend */}
-                  <div className="mt-4 bg-muted/20 p-3 rounded-lg">
-                    <div className="text-sm font-semibold mb-2">Map Legend</div>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                        <span>Ground Truth</span>
-                      </div>
-                      {Object.entries(currentImage.predictions).map(
-                        ([modelName, prediction], index) => {
-                          const colors = [
-                            "bg-blue-500",
-                            "bg-red-500",
-                            "bg-purple-500",
-                            "bg-yellow-500",
-                            "bg-green-500",
-                            "bg-pink-500",
-                          ];
-                          return (
-                            <div
-                              key={modelName}
-                              className="flex items-center space-x-2"
-                            >
-                              <div
-                                className={`w-3 h-3 ${colors[index % colors.length]} rounded-full`}
-                              ></div>
-                              <span className="truncate">{modelName}</span>
-                            </div>
-                          );
-                        }
-                      )}
+                    {/* Timeline Section */}
+                    <div>
+                      <h4 className="text-lg font-semibold mb-4 flex items-center space-x-2">
+                        <Target className="h-4 w-4" />
+                        <span>Temporal Predictions Timeline</span>
+                      </h4>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
 
-              {/* Temporal Timeline Visualization */}
-              <Card className="border-border">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Target className="h-5 w-5" />
-                    <span>Temporal Predictions Timeline</span>
-                  </CardTitle>
-                  <CardDescription>
-                    Model year predictions vs ground truth on a 1900-2025
-                    timeline (click and drag to pan when zoomed in)
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
                   {/* Zoom Controls */}
                   <div className="flex items-center gap-4 mb-6">
                     <div className="flex items-center gap-2">
@@ -700,10 +668,10 @@ export default function ComparePage() {
                             }}
                           >
                             <div className="flex flex-col items-center">
-                              <div className="bg-green-500 text-white text-xs px-2 py-1 rounded shadow-sm mb-1 whitespace-nowrap">
+                              <div className="bg-gray-500 text-white text-xs px-2 py-1 rounded shadow-sm mb-1 whitespace-nowrap">
                                 Ground Truth: {currentImage.actualYear}
                               </div>
-                              <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-green-500"></div>
+                              <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-gray-500"></div>
                             </div>
                           </div>
                         )}
@@ -777,11 +745,11 @@ export default function ComparePage() {
                     {/* Legend */}
                     <div className="bg-muted/20 p-3 rounded-lg">
                       <div className="text-sm font-semibold mb-2">
-                        Timeline Legend
+                        Legend (Map & Timeline)
                       </div>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                         <div className="flex items-center space-x-2">
-                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          <div className="w-3 h-3 bg-gray-500 rounded-full"></div>
                           <span>Ground Truth</span>
                         </div>
                         {Object.entries(currentImage.predictions).map(
