@@ -87,7 +87,10 @@ export class LLMProvider {
         const parsed = JSON.parse(json);
 
         const endTime = performance.now();
-        const generationTimeMs = endTime - startTime;
+        const measured = endTime - startTime;
+        const cachedTiming = (result as any)?.providerMetadata?.timeguessr?.generationTimeMs;
+        const generationTimeMs =
+          typeof cachedTiming === "number" ? cachedTiming : measured;
 
         return {
           ...parsed,
@@ -105,7 +108,10 @@ export class LLMProvider {
         });
 
         const endTime = performance.now();
-        const generationTimeMs = endTime - startTime;
+        const measured = endTime - startTime;
+        const cachedTiming = (result as any)?.providerMetadata?.timeguessr?.generationTimeMs;
+        const generationTimeMs =
+          typeof cachedTiming === "number" ? cachedTiming : measured;
 
         return {
           ...result.object,

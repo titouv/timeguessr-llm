@@ -40,14 +40,37 @@ export const cacheMiddleware: LanguageModelV2Middleware = {
       };
     }
 
+    // Measure generation time and persist it in the cached response metadata
+    const start = Date.now();
     const result = await doGenerate();
+    const end = Date.now();
+    const generationTimeMs = end - start;
 
-    await storage.setItem(cacheKey, result);
+    const resultWithTiming = {
+      ...result,
+      response: {
+        ...result.response,
+        // Store timing under metadata to avoid colliding with provider fields
+        metadata: {
+          ...(result as any).response?.metadata,
+          generationTimeMs,
+        },
+      },
+      providerMetadata: {
+        ...(result as any).providerMetadata,
+        timeguessr: {
+          ...(result as any).providerMetadata?.timeguessr,
+          generationTimeMs,
+        },
+      },
+    } as typeof result;
 
-    return result;
+    await storage.setItem(cacheKey, resultWithTiming);
+
+    return resultWithTiming;
   },
-  wrapStream: async ({ doStream, params }) => {
-    const cacheKey = getCacheKey(params);
+  wrapStream: async ({ doStream, params, model }) => {
+    const cacheKey = getCacheKey({ params, model });
 
     // Check if the result is in the cache
     const cached = await storage.getItem(cacheKey);
@@ -72,6 +95,7 @@ export const cacheMiddleware: LanguageModelV2Middleware = {
     }
 
     // If not cached, proceed with streaming
+    const start = Date.now();
     const { stream, ...rest } = await doStream();
 
     const fullResponse: LanguageModelV2StreamPart[] = [];
@@ -85,7 +109,14 @@ export const cacheMiddleware: LanguageModelV2Middleware = {
         controller.enqueue(chunk);
       },
       async flush() {
+        const end = Date.now();
+        const generationTimeMs = end - start;
         // Store the full response in the cache after streaming is complete
+        // Add a trailing raw chunk with timing metadata so we can preserve it on cache hits
+        fullResponse.push({
+          type: "raw",
+          rawValue: { __cache: { generationTimeMs } },
+        } as LanguageModelV2StreamPart);
         await storage.setItem(cacheKey, fullResponse);
       },
     });
