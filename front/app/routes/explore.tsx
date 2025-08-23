@@ -1,4 +1,5 @@
 import { useLoaderData } from "react-router";
+import { useEffect } from "react";
 import fs from "fs";
 import {
   Table,
@@ -10,6 +11,14 @@ import {
 } from "@/components/ui/table";
 import { Navigation } from "@/components/navigation";
 import { useMemo, useState } from "react";
+
+// Load leaflet CSS like compare page via links export
+export const links = () => [
+  {
+    rel: "stylesheet",
+    href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  },
+];
 import {
   BarChart,
   Bar,
@@ -118,13 +127,115 @@ export default function ExplorePage() {
     }
   };
 
+  // Lazy load map libs similar to compare page
+  const [mapComponents, setMapComponents] = useState<any>(null);
+  const [L, setL] = useState<any>(null);
+
+  useEffect(() => {
+    Promise.all([import("react-leaflet"), import("leaflet")]).then(
+      ([reactLeaflet, leaflet]) => {
+        setMapComponents(reactLeaflet);
+        setL(leaflet.default);
+        // fix default marker path
+        delete (leaflet.default.Icon.Default.prototype as any)._getIconUrl;
+        leaflet.default.Icon.Default.mergeOptions({
+          iconRetinaUrl:
+            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+          iconUrl:
+            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+          shadowUrl:
+            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+        });
+      }
+    );
+  }, []);
+
+  // Prepare geo points
+  const geoPoints = useMemo(
+    () =>
+      images
+        .filter((img) => img.Location?.lat && img.Location?.lng)
+        .map((img) => ({
+          lat: img.Location.lat,
+          lng: img.Location.lng,
+          country: img.Country,
+          year: img.Year,
+          url: img.URL,
+        })),
+    [images]
+  );
+
+  // Compute map center
+  const mapCenter = useMemo(() => {
+    if (!geoPoints.length) return [20, 0] as [number, number];
+    const avgLat =
+      geoPoints.reduce((s, p) => s + (p.lat || 0), 0) / geoPoints.length;
+    const avgLng =
+      geoPoints.reduce((s, p) => s + (p.lng || 0), 0) / geoPoints.length;
+    return [avgLat, avgLng] as [number, number];
+  }, [geoPoints]);
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Explore" />
 
-      <div className="container mx-auto py-12">
+      <div className="container mx-auto py-12 space-y-12">
+        {/* Geographic Map */}
+        <div>
+          <h2 className="text-lg font-semibold mb-4">Geographic Distribution</h2>
+          <div className="h-96 w-full rounded-lg overflow-hidden border bg-muted/20">
+            {!mapComponents || !L ? (
+              <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                Loading map...
+              </div>
+            ) : (
+              (() => {
+                const { MapContainer, TileLayer, Marker, Popup } = mapComponents;
+                return (
+                  <MapContainer
+                    center={mapCenter}
+                    zoom={2}
+                    style={{ height: "100%", width: "100%" }}
+                    worldCopyJump
+                  >
+                    <TileLayer
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    />
+                    {geoPoints.map((p, idx) => (
+                      <Marker
+                        key={p.url + idx}
+                        position={[p.lat, p.lng] as [number, number]}
+                        eventHandlers={{
+                          click: () => setSelectedImage(p.url),
+                        }}
+                      >
+                        <Popup>
+                          <div className="text-sm space-y-1">
+                            <div className="font-semibold">{p.country}</div>
+                            <div>Year: {p.year}</div>
+                            <div className="text-xs text-gray-600">
+                              {p.lat.toFixed(3)}, {p.lng.toFixed(3)}
+                            </div>
+                            <button
+                              className="mt-2 underline text-blue-600 text-xs"
+                              onClick={() => setSelectedImage(p.url)}
+                            >
+                              View Image
+                            </button>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    ))}
+                  </MapContainer>
+                );
+              })()
+            )}
+          </div>
+        </div>
+
         {/* Year Distribution Chart */}
-        <div className="mb-8">
+        <div>
           <h2 className="text-lg font-semibold mb-4">
             Number of Images per Year
           </h2>
@@ -142,7 +253,7 @@ export default function ExplorePage() {
         </div>
 
         {/* Country Statistics Table */}
-        <div className="mb-8">
+        <div>
           <h2 className="text-lg font-semibold mb-4">
             Most Represented Countries
           </h2>
