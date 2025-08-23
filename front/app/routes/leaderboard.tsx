@@ -7,15 +7,41 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Trophy,
   MapPin,
   Calendar,
   ArrowUpDown,
   ExternalLink,
+  BarChart3,
+  TrendingUp,
+  Target,
+  Clock,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Link } from "react-router";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  ScatterChart,
+  Scatter,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  LineChart,
+  Line,
+  ComposedChart,
+  Area,
+} from "recharts";
 
 import rawData from "../../../benchmark-results.json";
 
@@ -72,6 +98,45 @@ const leaderboardData = Object.entries(data.summary)
     rank: idx + 1,
     ...row,
   }));
+
+// Prepare chart data
+const chartData = leaderboardData.slice(0, 10).map((model) => ({
+  name:
+    model.model.length > 15
+      ? model.model.substring(0, 15) + "..."
+      : model.model,
+  fullName: model.model,
+  score: model.averageScore,
+  yearMAE: model.yearMAE,
+  locationAccuracy: model.locationAccuracy,
+  decadeAccuracy: model.decadeAccuracy,
+  generationTime: model.averageGenerationTimeMs / 1000,
+  organization: model.organization,
+}));
+
+// Model family data for grouped comparison
+const familyData = leaderboardData.reduce(
+  (acc, model) => {
+    const family = model.organization;
+    if (!acc[family]) {
+      acc[family] = [];
+    }
+    acc[family].push(model);
+    return acc;
+  },
+  {} as Record<string, typeof leaderboardData>
+);
+
+const familyChartData = Object.entries(familyData).map(([family, models]) => ({
+  family,
+  avgScore: models.reduce((sum, m) => sum + m.averageScore, 0) / models.length,
+  avgYearMAE: models.reduce((sum, m) => sum + m.yearMAE, 0) / models.length,
+  avgLocationAccuracy:
+    models.reduce((sum, m) => sum + m.locationAccuracy, 0) / models.length,
+  avgDecadeAccuracy:
+    models.reduce((sum, m) => sum + m.decadeAccuracy, 0) / models.length,
+  modelCount: models.length,
+}));
 
 export default function LeaderboardPage() {
   return (
@@ -315,6 +380,356 @@ export default function LeaderboardPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Performance Analysis Charts */}
+        <div className="mt-12">
+          <div className="mb-8">
+            <div className="flex items-center space-x-2 mb-4">
+              <BarChart3 className="h-6 w-6 text-primary" />
+              <Badge variant="secondary">Performance Analysis</Badge>
+            </div>
+            <h2 className="text-3xl font-bold text-foreground mb-4">
+              Visual Performance Analysis
+            </h2>
+            <p className="text-xl text-muted-foreground leading-relaxed max-w-3xl">
+              Interactive charts and visualizations to understand model
+              performance patterns, trade-offs, and comparative strengths across
+              different metrics.
+            </p>
+          </div>
+
+          <Tabs defaultValue="performance" className="w-full">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger
+                value="performance"
+                className="flex items-center gap-2"
+              >
+                <TrendingUp className="h-4 w-4" />
+                Performance
+              </TabsTrigger>
+              <TabsTrigger
+                value="accuracy-speed"
+                className="flex items-center gap-2"
+              >
+                <Target className="h-4 w-4" />
+                Accuracy vs Speed
+              </TabsTrigger>
+              <TabsTrigger
+                value="capabilities"
+                className="flex items-center gap-2"
+              >
+                <BarChart3 className="h-4 w-4" />
+                Capabilities
+              </TabsTrigger>
+              <TabsTrigger value="families" className="flex items-center gap-2">
+                <Trophy className="h-4 w-4" />
+                Model Families
+              </TabsTrigger>
+              <TabsTrigger
+                value="consistency"
+                className="flex items-center gap-2"
+              >
+                <Clock className="h-4 w-4" />
+                Consistency
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="performance" className="mt-6">
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Overall Performance Comparison
+                  </CardTitle>
+                  <CardDescription>
+                    Top 10 models ranked by overall performance score
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={500}>
+                    <ComposedChart
+                      data={chartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="name"
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                        fontSize={12}
+                      />
+                      <YAxis
+                        yAxisId="score"
+                        orientation="left"
+                        domain={[0, 100]}
+                      />
+                      <YAxis
+                        yAxisId="mae"
+                        orientation="right"
+                        domain={[0, 50]}
+                      />
+                      <Tooltip
+                        formatter={(value, name) => [
+                          name === "Score"
+                            ? `${Number(value).toFixed(0)}`
+                            : name === "Year MAE"
+                              ? `${Number(value).toFixed(1)} years`
+                              : `${Number(value).toFixed(1)}%`,
+                          name,
+                        ]}
+                        labelFormatter={(label) =>
+                          chartData.find((d) => d.name === label)?.fullName ||
+                          label
+                        }
+                      />
+                      <Legend />
+                      <Bar
+                        yAxisId="score"
+                        dataKey="score"
+                        fill="#10b981"
+                        name="Score"
+                      />
+                      <Line
+                        yAxisId="mae"
+                        type="monotone"
+                        dataKey="yearMAE"
+                        stroke="#ef4444"
+                        strokeWidth={3}
+                        name="Year MAE"
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="accuracy-speed" className="mt-6">
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="h-5 w-5" />
+                    Accuracy vs Speed Trade-off
+                  </CardTitle>
+                  <CardDescription>
+                    Relationship between model accuracy and generation time
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={500}>
+                    <ScatterChart
+                      data={chartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="generationTime"
+                        type="number"
+                        name="Generation Time (s)"
+                        label={{
+                          value: "Generation Time (seconds)",
+                          position: "bottom",
+                          offset: -5,
+                        }}
+                      />
+                      <YAxis
+                        dataKey="score"
+                        type="number"
+                        name="Score"
+                        domain={[0, 100]}
+                        label={{
+                          value: "Performance Score",
+                          angle: -90,
+                          position: "insideLeft",
+                        }}
+                      />
+                      <Tooltip
+                        cursor={{ strokeDasharray: "3 3" }}
+                        formatter={(value, name) => [
+                          name === "Generation Time (s)"
+                            ? `${Number(value).toFixed(2)}s`
+                            : `${Number(value).toFixed(0)}`,
+                          name,
+                        ]}
+                        labelFormatter={(label) =>
+                          chartData.find((d) => d.name === label)?.fullName ||
+                          label
+                        }
+                      />
+                      <Scatter dataKey="score" fill="#3b82f6" name="Models">
+                        {chartData.map((entry, index) => (
+                          <Scatter key={`cell-${index}`} fill="#3b82f6" />
+                        ))}
+                      </Scatter>
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="capabilities" className="mt-6">
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5" />
+                    Geographic vs Temporal Capabilities
+                  </CardTitle>
+                  <CardDescription>
+                    Comparing location accuracy vs temporal precision across
+                    models
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={500}>
+                    <RadarChart data={chartData}>
+                      <PolarGrid />
+                      <PolarAngleAxis dataKey="name" fontSize={12} />
+                      <PolarRadiusAxis domain={[0, 100]} />
+                      <Radar
+                        name="Location Accuracy"
+                        dataKey="locationAccuracy"
+                        stroke="#10b981"
+                        fill="#10b981"
+                        fillOpacity={0.3}
+                        strokeWidth={2}
+                      />
+                      <Radar
+                        name="Decade Accuracy"
+                        dataKey="decadeAccuracy"
+                        stroke="#3b82f6"
+                        fill="#3b82f6"
+                        fillOpacity={0.3}
+                        strokeWidth={2}
+                      />
+                      <Tooltip
+                        formatter={(value, name) => [
+                          `${Number(value).toFixed(1)}%`,
+                          name,
+                        ]}
+                        labelFormatter={(label) =>
+                          chartData.find((d) => d.name === label)?.fullName ||
+                          label
+                        }
+                      />
+                      <Legend />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="families" className="mt-6">
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5" />
+                    Model Family Comparison
+                  </CardTitle>
+                  <CardDescription>
+                    Average performance across different model providers
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={500}>
+                    <BarChart
+                      data={familyChartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="family" />
+                      <YAxis domain={[0, 100]} />
+                      <Tooltip
+                        formatter={(value, name) => [
+                          name === "Avg Score"
+                            ? `${Number(value).toFixed(1)}`
+                            : name === "Avg Year MAE"
+                              ? `${Number(value).toFixed(1)} years`
+                              : `${Number(value).toFixed(1)}%`,
+                          name,
+                        ]}
+                      />
+                      <Legend />
+                      <Bar dataKey="avgScore" fill="#10b981" name="Avg Score" />
+                      <Bar
+                        dataKey="avgLocationAccuracy"
+                        fill="#3b82f6"
+                        name="Avg Location Accuracy"
+                      />
+                      <Bar
+                        dataKey="avgDecadeAccuracy"
+                        fill="#f59e0b"
+                        name="Avg Decade Accuracy"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="consistency" className="mt-6">
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="h-5 w-5" />
+                    Performance Consistency Analysis
+                  </CardTitle>
+                  <CardDescription>
+                    Models sorted by performance score with error margins
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={500}>
+                    <ComposedChart
+                      data={chartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="name"
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                        fontSize={12}
+                      />
+                      <YAxis domain={[0, 100]} />
+                      <Tooltip
+                        formatter={(value, name) => [
+                          name === "Score"
+                            ? `${Number(value).toFixed(0)}`
+                            : name === "Generation Time"
+                              ? `${Number(value).toFixed(2)}s`
+                              : `${Number(value).toFixed(1)}%`,
+                          name,
+                        ]}
+                        labelFormatter={(label) =>
+                          chartData.find((d) => d.name === label)?.fullName ||
+                          label
+                        }
+                      />
+                      <Legend />
+                      <Bar dataKey="score" fill="#10b981" name="Score" />
+                      <Line
+                        type="monotone"
+                        dataKey="generationTime"
+                        stroke="#ef4444"
+                        strokeWidth={2}
+                        name="Generation Time (s)"
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="locationAccuracy"
+                        stroke="#3b82f6"
+                        fill="#3b82f6"
+                        fillOpacity={0.3}
+                        name="Location Accuracy %"
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
 
         {/* Performance Analysis */}
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
