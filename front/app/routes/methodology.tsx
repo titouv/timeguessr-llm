@@ -21,32 +21,41 @@ export default function MethodologyPage() {
             Research Methodology
           </Badge>
           <h1 className="text-4xl font-bold text-foreground mb-4">
-            Benchmark Methodology
+            TimeGuessr AI Benchmark Methodology
           </h1>
           <p className="text-xl text-muted-foreground leading-relaxed">
-            A comprehensive framework for evaluating AI models on spatial and
-            temporal reasoning from visual imagery.
+            A comprehensive benchmark tool for evaluating vision-capable LLMs on
+            historical image analysis, testing their ability to infer geographic
+            location and temporal context from TimeGuessr dataset imagery.
           </p>
         </div>
 
         {/* Overview */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
-            Research Overview
+            Benchmark Overview
           </h2>
           <div className="prose prose-gray max-w-none">
             <p className="text-muted-foreground leading-relaxed mb-4">
-              Our benchmark evaluates the ability of state-of-the-art AI models
-              to infer geographic location and temporal context from visual
-              imagery. This dual-task evaluation provides insights into models'
-              understanding of spatial relationships, cultural markers,
-              architectural styles, and technological indicators that reveal
-              when and where images were captured.
+              The TimeGuessr AI Benchmark evaluates vision-capable large
+              language models on historical image analysis using the TimeGuessr
+              dataset. Models are tasked with predicting both the year and
+              geographic location where historical photographs were captured,
+              requiring integration of visual, cultural, and historical
+              knowledge.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              The benchmark uses the official TimeGuessr scoring algorithm with
+              a maximum of 10,000 points per image (5,000 for location accuracy,
+              5,000 for temporal accuracy). This dual-task evaluation provides
+              insights into models' spatial reasoning, cultural understanding,
+              and temporal inference capabilities.
             </p>
             <p className="text-muted-foreground leading-relaxed">
-              The benchmark addresses a critical gap in multimodal AI evaluation
-              by focusing on real-world reasoning tasks that require integration
-              of visual, cultural, and historical knowledge.
+              Built with the Vercel AI SDK, the benchmark tool supports parallel
+              model evaluation with real-time progress tracking through a live
+              CLI interface, enabling comprehensive comparison of multiple LLMs
+              simultaneously.
             </p>
           </div>
         </section>
@@ -73,9 +82,10 @@ export default function MethodologyPage() {
                     Task Formulation
                   </h4>
                   <p className="text-sm text-muted-foreground">
-                    Given an image I, predict the geographic coordinates
-                    (latitude, longitude) or country/region where the image was
-                    taken.
+                    Given a historical image I, predict the geographic
+                    coordinates (latitude, longitude) where the image was
+                    captured. Models receive no contextual information beyond
+                    the visual content.
                   </p>
                 </div>
                 <div>
@@ -108,9 +118,9 @@ export default function MethodologyPage() {
                     Task Formulation
                   </h4>
                   <p className="text-sm text-muted-foreground">
-                    Given an image I, predict the year Y when the image was
-                    captured, with confidence intervals and decade-level
-                    classifications.
+                    Given a historical image I, predict the year Y when the
+                    image was captured (range: 1800-2024). Models analyze visual
+                    temporal indicators without additional metadata.
                   </p>
                 </div>
                 <div>
@@ -132,56 +142,60 @@ export default function MethodologyPage() {
         {/* Evaluation Metrics */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
-            Evaluation Metrics
+            Official TimeGuessr Scoring System
           </h2>
+          <p className="text-muted-foreground mb-6 leading-relaxed">
+            The benchmark uses the exact scoring algorithm from the original TimeGuessr game to ensure 
+            compatibility and meaningful comparison with human performance. This scoring system rewards 
+            both temporal and spatial accuracy with a maximum of 10,000 points per image.
+          </p>
 
           <div className="space-y-8">
             <Card className="border-border">
               <CardHeader>
                 <div className="flex items-center space-x-2">
                   <Target className="h-6 w-6 text-primary" />
-                  <CardTitle>Geographic Accuracy Metrics</CardTitle>
+                  <CardTitle>Location Scoring (Maximum 5,000 Points)</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-2">
-                      Country-Level Accuracy
-                    </h4>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Percentage of images where the predicted country matches
-                      the ground truth.
-                    </p>
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <code className="text-sm">
-                        Accuracy = (Correct Predictions / Total Predictions) ×
-                        100%
-                      </code>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-2">
-                      Haversine Distance Error
-                    </h4>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Mean distance error between predicted and actual
-                      coordinates.
-                    </p>
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <code className="text-sm">Mean Distance Error (km)</code>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Regional Performance
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    Accuracy breakdown by continent, climate zone, and
-                    development level to identify model biases and strengths
-                    across different geographic regions.
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Location accuracy is scored using distance-based thresholds
+                    with the Haversine formula:
                   </p>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>≤50m:</strong> 5,000 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>50m-1km:</strong> 5,000 - (distance × 0.02)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>1km-5km:</strong> 4,980 - (distance × 0.016)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>5km-100km:</strong> 4,900 - (distance × 0.004)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>100km-1000km:</strong> 4,500 - (distance × 0.001)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>1000km-2000km:</strong> 3,500 - (distance ×
+                      0.0005)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>2000km-3000km:</strong> 2,500 - (distance ×
+                      0.00033333)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>3000km-6000km:</strong> 1,500 - (distance ×
+                      0.0002)
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded col-span-2">
+                      <strong>6000km:</strong> 12 points (minimum score)
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -190,45 +204,55 @@ export default function MethodologyPage() {
               <CardHeader>
                 <div className="flex items-center space-x-2">
                   <BarChart3 className="h-6 w-6 text-primary" />
-                  <CardTitle>Temporal Accuracy Metrics</CardTitle>
+                  <CardTitle>Temporal Scoring (Maximum 5,000 Points)</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-2">
-                      Mean Absolute Error (MAE)
-                    </h4>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Average absolute difference between predicted and actual
-                      years.
-                    </p>
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <code className="text-sm">
-                        MAE = Σ|predicted_year - actual_year| / n
-                      </code>
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Year predictions are scored based on absolute difference
+                    from actual year:
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>Exact year:</strong> 5,000 points
                     </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-2">
-                      Decade-Level Accuracy
-                    </h4>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Percentage of predictions within the correct decade.
-                    </p>
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <code className="text-sm">Decade Accuracy (%)</code>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>1 year off:</strong> 4,950 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>2 years off:</strong> 4,800 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>3 years off:</strong> 4,600 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>4 years off:</strong> 4,300 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>5 years off:</strong> 3,900 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>6-7 years off:</strong> 3,400 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>8-10 years off:</strong> 2,500 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>11-15 years off:</strong> 2,000 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded">
+                      <strong>16-20 years off:</strong> 1,000 points
+                    </div>
+                    <div className="bg-muted/30 p-2 rounded col-span-2">
+                      <strong>20 years off:</strong> 0 points
                     </div>
                   </div>
                 </div>
-                <div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Temporal Distribution Analysis
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    Analysis of prediction accuracy across different time
-                    periods, identifying model performance on historical vs.
-                    contemporary images.
+                <div className="mt-4 p-4 bg-primary/10 rounded-lg">
+                  <p className="text-sm text-foreground font-semibold">
+                    Total Score = Location Score + Year Score (Maximum: 10,000
+                    points)
                   </p>
                 </div>
               </CardContent>
@@ -245,40 +269,60 @@ export default function MethodologyPage() {
           <div className="space-y-6">
             <Card className="border-border">
               <CardHeader>
-                <CardTitle>Standardized Prompting</CardTitle>
+                <CardTitle>Standardized Prompting System</CardTitle>
                 <CardDescription>
-                  Consistent prompt templates across all evaluated models
+                  Consistent prompt engineering across all evaluated models
+                  using structured JSON responses
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div>
                     <h4 className="font-semibold text-foreground mb-2">
-                      Geographic Prediction Prompt
+                      System Prompt
                     </h4>
                     <div className="bg-muted/30 p-4 rounded-lg">
                       <code className="text-sm text-muted-foreground">
-                        "Analyze this image and predict the country and
-                        approximate geographic coordinates where it was taken.
-                        Consider architectural styles, vegetation, signage, and
-                        cultural indicators. Provide your answer in the format:
-                        Country: [country name], Coordinates: [latitude,
-                        longitude], Confidence: [1-10]"
+                        "You are an expert historian and geographer analyzing
+                        historical photographs. Your task is to predict the year
+                        and location where each photograph was taken based on
+                        visual clues including clothing styles, architecture,
+                        vehicles, technology, street furniture, signage, and
+                        cultural indicators."
                       </code>
                     </div>
                   </div>
                   <div>
                     <h4 className="font-semibold text-foreground mb-2">
-                      Temporal Prediction Prompt
+                      User Prompt Template
                     </h4>
                     <div className="bg-muted/30 p-4 rounded-lg">
                       <code className="text-sm text-muted-foreground">
-                        "Estimate the year this image was taken based on visual
-                        cues such as technology, fashion, vehicles, image
-                        quality, and architectural elements. Provide your answer
-                        in the format: Year: [YYYY], Decade: [decade],
-                        Confidence: [1-10], Reasoning: [brief explanation]"
+                        "Analyze this historical photograph and predict: 1) The
+                        year it was taken (as precisely as possible), 2) The
+                        geographic location where it was taken (latitude and
+                        longitude). Look carefully at all visual clues including
+                        clothing, architecture, vehicles, technology, signs, and
+                        other temporal or geographical indicators."
                       </code>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      Response Schema (JSON)
+                    </h4>
+                    <div className="bg-muted/30 p-4 rounded-lg">
+                      <pre className="text-sm text-muted-foreground">
+                        {`{
+  "year": number (1800-2024),
+  "location": {
+    "lat": number (-90 to 90),
+    "lng": number (-180 to 180)
+  },
+  "confidence": number (0-1),
+  "reasoning": "Detailed explanation of visual clues"
+}`}
+                      </pre>
                     </div>
                   </div>
                 </div>
@@ -287,32 +331,59 @@ export default function MethodologyPage() {
 
             <Card className="border-border">
               <CardHeader>
-                <CardTitle>Response Processing</CardTitle>
+                <CardTitle>Technical Implementation</CardTitle>
                 <CardDescription>
-                  Automated extraction and validation of model predictions
+                  Built with Vercel AI SDK for consistent model interaction and
+                  parallel processing
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>
-                    • Structured response parsing using regular expressions and
-                    NLP techniques
-                  </li>
-                  <li>
-                    • Confidence score normalization across different model
-                    response formats
-                  </li>
-                  <li>
-                    • Geographic coordinate validation and country boundary
-                    checking
-                  </li>
-                  <li>
-                    • Temporal prediction bounds checking (1900-2024 range)
-                  </li>
-                  <li>
-                    • Manual verification of ambiguous or malformed responses
-                  </li>
-                </ul>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      Parallel Model Evaluation
+                    </h4>
+                    <ul className="space-y-2 text-muted-foreground text-sm">
+                      <li>• Concurrent API calls to multiple LLM providers</li>
+                      <li>
+                        • Real-time progress tracking with live CLI interface
+                      </li>
+                      <li>• Individual model completion callbacks</li>
+                      <li>
+                        • Configurable concurrency limits for rate limiting
+                      </li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      Response Processing & Validation
+                    </h4>
+                    <ul className="space-y-2 text-muted-foreground text-sm">
+                      <li>
+                        • Zod schema validation for structured JSON responses
+                      </li>
+                      <li>
+                        • Automatic text repair for malformed JSON outputs
+                      </li>
+                      <li>• Geographic coordinate boundary validation</li>
+                      <li>• Temporal prediction bounds checking (1800-2024)</li>
+                      <li>
+                        • Generation time measurement for performance analysis
+                      </li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      Error Handling & Reliability
+                    </h4>
+                    <ul className="space-y-2 text-muted-foreground text-sm">
+                      <li>• Optional skip-errors mode for unattended runs</li>
+                      <li>• Individual model failure isolation</li>
+                      <li>• Comprehensive error logging and reporting</li>
+                      <li>• Partial result preservation on failures</li>
+                    </ul>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -321,42 +392,86 @@ export default function MethodologyPage() {
         {/* Statistical Analysis */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
-            Statistical Analysis
+            Performance Analytics & Metrics
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <Card className="border-border">
               <CardHeader>
-                <CardTitle>Significance Testing</CardTitle>
+                <CardTitle>Aggregate Statistics</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Statistical significance of performance differences between
-                  models using:
+                  Comprehensive performance metrics generated for each model:
                 </p>
                 <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Paired t-tests for metric comparisons</li>
-                  <li>• McNemar's test for accuracy differences</li>
-                  <li>• Bootstrap confidence intervals</li>
-                  <li>• Bonferroni correction for multiple comparisons</li>
+                  <li>• Average and median TimeGuessr scores</li>
+                  <li>• Mean absolute error (MAE) for year predictions</li>
+                  <li>• Average and median distance error (km)</li>
+                  <li>
+                    • Perfect predictions count (exact year, ≤50m location)
+                  </li>
+                  <li>• Generation time analysis (mean, median, total)</li>
                 </ul>
               </CardContent>
             </Card>
 
             <Card className="border-border">
               <CardHeader>
-                <CardTitle>Error Analysis</CardTitle>
+                <CardTitle>Dataset Integration</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Comprehensive analysis of model failure modes:
+                  Direct integration with TimeGuessr scraped dataset:
                 </p>
                 <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Geographic bias analysis by region</li>
-                  <li>• Temporal bias analysis by decade</li>
-                  <li>• Correlation analysis between tasks</li>
-                  <li>• Confidence calibration assessment</li>
+                  <li>
+                    • Historical images with verified year and location metadata
+                  </li>
+                  <li>
+                    • Country and description information for context analysis
+                  </li>
+                  <li>
+                    • Configurable sample sizes for different evaluation scales
+                  </li>
+                  <li>• Random sampling to ensure representative testing</li>
                 </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Benchmark Configuration</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      CLI Interface Features
+                    </h4>
+                    <ul className="text-sm text-muted-foreground space-y-1">
+                      <li>
+                        • Real-time progress visualization with Ink library
+                      </li>
+                      <li>• Live model completion status tracking</li>
+                      <li>• Configurable concurrency for API rate limiting</li>
+                      <li>• Error handling with optional skip-errors mode</li>
+                      <li>• JSON export for detailed result analysis</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-foreground mb-2">
+                      Supported Models
+                    </h4>
+                    <ul className="text-sm text-muted-foreground space-y-1">
+                      <li>• OpenAI GPT-4 Vision variants</li>
+                      <li>• Google Gemini Pro and Flash models</li>
+                      <li>• Anthropic Claude with vision capabilities</li>
+                      <li>• Extensible model configuration system</li>
+                      <li>• Provider-agnostic evaluation framework</li>
+                    </ul>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -365,7 +480,7 @@ export default function MethodologyPage() {
         {/* Reproducibility */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
-            Reproducibility & Open Science
+            Implementation & Reproducibility
           </h2>
 
           <Card className="border-border">
@@ -373,27 +488,41 @@ export default function MethodologyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
                   <h4 className="font-semibold text-foreground mb-3">
-                    Available Resources
+                    Open Source Components
                   </h4>
                   <ul className="space-y-2 text-muted-foreground">
-                    <li>• Complete dataset with metadata</li>
-                    <li>• Evaluation scripts and metrics</li>
-                    <li>• Model prompt templates</li>
-                    <li>• Statistical analysis code</li>
-                    <li>• Baseline model implementations</li>
+                    <li>• Complete benchmark implementation source code</li>
+                    <li>• CLI tool with Vercel AI SDK integration</li>
+                    <li>• TimeGuessr scoring algorithm implementation</li>
+                    <li>• Model configuration and prompt templates</li>
+                    <li>• Real-time progress tracking interface</li>
                   </ul>
                 </div>
                 <div>
                   <h4 className="font-semibold text-foreground mb-3">
-                    Data Sharing
+                    Data & Results
                   </h4>
                   <ul className="space-y-2 text-muted-foreground">
-                    <li>• Anonymized prediction results</li>
-                    <li>• Ground truth annotations</li>
-                    <li>• Model confidence scores</li>
-                    <li>• Error analysis breakdowns</li>
-                    <li>• Supplementary materials</li>
+                    <li>• Structured JSON output with complete predictions</li>
+                    <li>• Performance summaries and aggregate statistics</li>
+                    <li>• Individual model scores and reasoning</li>
+                    <li>• Generation time and error analysis</li>
+                    <li>• Compatible with TimeGuessr dataset format</li>
                   </ul>
+                </div>
+              </div>
+
+              <div className="mt-8 p-4 bg-primary/10 rounded-lg">
+                <h4 className="font-semibold text-foreground mb-2">
+                  Benchmark Usage Example
+                </h4>
+                <div className="bg-muted/50 p-3 rounded font-mono text-sm">
+                  <div className="text-muted-foreground">
+                    # Run benchmark with 50 images across multiple models
+                    <br />
+                    bun run benchmark run --max-images 50 --models
+                    gpt4v,claude3,gemini --concurrency 3 --output results.json
+                  </div>
                 </div>
               </div>
             </CardContent>
