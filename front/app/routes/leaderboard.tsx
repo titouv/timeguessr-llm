@@ -47,10 +47,10 @@ const leaderboardData = Object.entries(data.summary)
   .map(([model, s]) => {
     const [organization, modelNameRest] = model.split("/", 2);
     return {
-      model: modelNameRest,
+      model: modelNameRest || organization,
       organization,
       modelName: modelNameRest || organization,
-      averageScore: Number(s.averageScore.toFixed(0)),
+      averageScore: s.averageScore,
       medianScore: s.medianScore,
       averageYearDiff: s.averageYearDiff,
       averageDistance: s.averageDistance,
@@ -70,7 +70,6 @@ const leaderboardData = Object.entries(data.summary)
   .sort((a, b) => b.averageScore - a.averageScore)
   .map((row, idx) => ({
     rank: idx + 1,
-    overallScore: row.averageScore,
     ...row,
   }));
 
@@ -96,7 +95,7 @@ export default function LeaderboardPage() {
         </div>
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+        {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
               <div className="text-2xl font-bold text-primary mb-1">
@@ -141,10 +140,10 @@ export default function LeaderboardPage() {
               </div>
             </CardContent>
           </Card>
-        </div>
+        </div> */}
 
         {/* Metric Explanations */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+        {/* <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
           <Card className="border-border">
             <CardHeader>
               <div className="flex items-center space-x-2">
@@ -187,7 +186,7 @@ export default function LeaderboardPage() {
               </p>
             </CardContent>
           </Card>
-        </div>
+        </div> */}
 
         {/* Leaderboard Table */}
         <Card className="border-border">
@@ -216,29 +215,29 @@ export default function LeaderboardPage() {
                     <th className="text-left py-3 px-2 font-semibold text-foreground">
                       Model
                     </th>
-                    <th className="text-left py-3 px-2 font-semibold text-foreground">
-                      Organization
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
+                      Avg Score
                     </th>
-                    <th className="text-left py-3 px-2 font-semibold text-foreground">
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
+                      Median Score
+                    </th>
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
+                      Avg Year Diff
+                    </th>
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
                       Avg Distance (km)
                     </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
-                      Location Acc.
-                    </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
-                      Year MAE
-                    </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
                       Perfect Years
                     </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
                       Perfect Locations
                     </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
-                      Overall Score
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
+                      Avg Gen Time (s)
                     </th>
-                    <th className="text-center py-3 px-2 font-semibold text-foreground">
-                      Details
+                    <th className="text-right py-3 px-2 font-semibold text-foreground">
+                      Total Results
                     </th>
                   </tr>
                 </thead>
@@ -265,78 +264,49 @@ export default function LeaderboardPage() {
                         </div>
                       </td>
                       <td className="py-4 px-2">
-                        <div>
-                          <div className="font-semibold text-foreground">
-                            {model.model}
-                          </div>
-                          <div className="flex items-center space-x-2 mt-1">
-                            {/* <Badge
-                              variant={
-                                model.type === "Open Source"
-                                  ? "secondary"
-                                  : "outline"
-                              }
-                              className="text-xs"
-                            >
-                              {model.type}
-                            </Badge> */}
-                            {model.parameters !== "Unknown" && (
-                              <span className="text-xs text-muted-foreground">
-                                {model.parameters}
-                              </span>
-                            )}
-                          </div>
+                        <div className="font-medium text-foreground">
+                          {model.model}
                         </div>
                       </td>
-                      <td className="py-4 px-2">
-                        <div className="font-semibold text-foreground">
-                          {model.organization}
+                      <td className="py-4 px-2 text-right">
+                        <div className="font-bold text-green-600">
+                          {model.averageScore.toFixed(0)}
                         </div>
                       </td>
-                      <td className="py-4 px-2">
-                        <div className="font-semibold text-foreground text-right md:text-left">
+                      <td className="py-4 px-2 text-right">
+                        <div className="text-foreground">
+                          {model.medianScore.toFixed(0)}
+                        </div>
+                      </td>
+                      <td className="py-4 px-2 text-right">
+                        <div className="text-foreground">
+                          {model.averageYearDiff.toFixed(1)}
+                        </div>
+                      </td>
+                      <td className="py-4 px-2 text-right">
+                        <div className="text-foreground">
                           {model.averageDistance.toFixed(1)}
                         </div>
-                        <div className="text-xs text-muted-foreground">km</div>
                       </td>
-                      <td className="py-4 px-2 text-center">
-                        <div className="font-semibold text-foreground">
-                          {model.locationAccuracy.toFixed(1)}%
-                        </div>
-                        <div className="w-full bg-muted rounded-full h-1.5 mt-1">
-                          <div
-                            className="bg-primary h-1.5 rounded-full"
-                            style={{ width: `${model.locationAccuracy}%` }}
-                          ></div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-2 text-center">
-                        <div className="font-semibold text-foreground">
-                          {model.yearMAE}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          years
-                        </div>
-                      </td>
-                      <td className="py-4 px-2 text-center">
-                        <div className="font-semibold text-foreground">
+                      <td className="py-4 px-2 text-right">
+                        <div className="font-semibold text-green-600">
                           {model.perfectYears}
                         </div>
                       </td>
-                      <td className="py-4 px-2 text-center">
-                        <div className="font-semibold text-foreground">
+                      <td className="py-4 px-2 text-right">
+                        <div className="font-semibold text-green-600">
                           {model.perfectLocations}
                         </div>
                       </td>
-                      <td className="py-4 px-2 text-center">
-                        <div className="font-bold text-primary text-lg">
-                          {model.overallScore}
+                      <td className="py-4 px-2 text-right">
+                        <div className="text-foreground">
+                          {(model.averageGenerationTimeMs / 1000).toFixed(2)}
                         </div>
                       </td>
-                      <td className="py-4 px-2 text-center">
-                        <Button variant="ghost" size="sm">
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
+                      <td className="py-4 px-2 text-right">
+                        <div className="text-foreground">
+                          {model.totalResults}
+                        </div>
                       </td>
                     </tr>
                   ))}

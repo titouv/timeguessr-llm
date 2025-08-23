@@ -9,7 +9,68 @@ import { Badge } from "@/components/ui/badge";
 import { Globe, Calendar, ImageIcon, BarChart3 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 
+import fs from "fs";
+import { useLoaderData } from "react-router";
+
+function loadDatasetInfo() {
+  const datasetFilename =
+    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/raw.jsonl";
+
+  const dataset = fs.readFileSync(datasetFilename, "utf8");
+  type ScrapedRow = {
+    source: string;
+    fetchedAt: string;
+    arrayLength: number;
+    playArray: {
+      URL: string;
+      Year: string;
+      Location: {
+        lat: number;
+        lng: number;
+      };
+      Description: string;
+      License: string;
+      Country: string;
+    }[];
+  };
+  const data: ScrapedRow[] = [];
+
+  for (const line of dataset.split("\n")) {
+    console.log("line", line);
+    if (line) {
+      const json = JSON.parse(line);
+      data.push(json as ScrapedRow);
+    }
+  }
+
+  const allImages = data.flatMap((item) => item.playArray);
+  const uniqueImages = [...new Set(allImages.map((image) => image?.URL))];
+  const uniqueCountries = [
+    ...new Set(allImages.map((image) => image?.Country)),
+  ];
+  const uniqueYears = [
+    ...new Set(allImages.map((image) => parseInt(image?.Year))),
+  ].filter((year) => !isNaN(year));
+
+  const maxYear = Math.max(...uniqueYears);
+  const minYear = Math.min(...uniqueYears);
+
+  return {
+    totalNumberOfImages: uniqueImages.length,
+    totalNumberOfCountries: uniqueCountries.length,
+    maxYear,
+    minYear,
+  };
+}
+
+export function loader() {
+  const datasetInfo = loadDatasetInfo();
+  return datasetInfo;
+}
+
 export default function DataPage() {
+  const datasetInfo = useLoaderData<typeof loader>();
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Dataset" />
@@ -24,8 +85,10 @@ export default function DataPage() {
             TimeGuessr Benchmark Dataset
           </h1>
           <p className="text-xl text-muted-foreground leading-relaxed">
-            A carefully curated collection of 2,500 images from TimeGuessr
-            spanning 150 countries and 124 years of history.
+            A carefully curated collection of {datasetInfo.totalNumberOfImages}{" "}
+            images from TimeGuessr spanning {datasetInfo.totalNumberOfCountries}{" "}
+            countries and {datasetInfo.maxYear - datasetInfo.minYear + 1} years
+            of history.
           </p>
         </div>
 
@@ -39,7 +102,9 @@ export default function DataPage() {
             <Card className="border-border text-center">
               <CardContent className="pt-6">
                 <ImageIcon className="h-8 w-8 text-primary mx-auto mb-2" />
-                <div className="text-2xl font-bold text-foreground">2,500</div>
+                <div className="text-2xl font-bold text-foreground">
+                  {datasetInfo.totalNumberOfImages}
+                </div>
                 <div className="text-sm text-muted-foreground">
                   Total Images
                 </div>
@@ -48,16 +113,20 @@ export default function DataPage() {
             <Card className="border-border text-center">
               <CardContent className="pt-6">
                 <Globe className="h-8 w-8 text-primary mx-auto mb-2" />
-                <div className="text-2xl font-bold text-foreground">150</div>
+                <div className="text-2xl font-bold text-foreground">
+                  {datasetInfo.totalNumberOfCountries}
+                </div>
                 <div className="text-sm text-muted-foreground">Countries</div>
               </CardContent>
             </Card>
             <Card className="border-border text-center">
               <CardContent className="pt-6">
                 <Calendar className="h-8 w-8 text-primary mx-auto mb-2" />
-                <div className="text-2xl font-bold text-foreground">124</div>
+                <div className="text-2xl font-bold text-foreground">
+                  {datasetInfo.maxYear - datasetInfo.minYear + 1}
+                </div>
                 <div className="text-sm text-muted-foreground">
-                  Years (1900-2024)
+                  Years ({datasetInfo.minYear}-{datasetInfo.maxYear})
                 </div>
               </CardContent>
             </Card>
@@ -94,7 +163,7 @@ export default function DataPage() {
         </section>
 
         {/* Geographic Distribution */}
-        <section className="mb-16">
+        {/* <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
             Geographic Distribution
           </h2>
@@ -223,10 +292,10 @@ export default function DataPage() {
               </CardContent>
             </Card>
           </div>
-        </section>
+        </section> */}
 
         {/* Temporal Distribution */}
-        <section className="mb-16">
+        {/* <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
             Temporal Distribution
           </h2>
@@ -317,10 +386,10 @@ export default function DataPage() {
               </div>
             </CardContent>
           </Card>
-        </section>
+        </section> */}
 
         {/* Data Quality & Annotation */}
-        <section className="mb-16">
+        {/* <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
             Data Quality & Annotation
           </h2>
@@ -395,10 +464,10 @@ export default function DataPage() {
               </CardContent>
             </Card>
           </div>
-        </section>
+        </section> */}
 
         {/* Dataset Access & Licensing */}
-        <section className="mb-16">
+        {/* <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
             Dataset Access & Licensing
           </h2>
@@ -445,7 +514,7 @@ export default function DataPage() {
               </div>
             </CardContent>
           </Card>
-        </section>
+        </section> */}
       </div>
     </div>
   );

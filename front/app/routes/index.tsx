@@ -17,6 +17,18 @@ import {
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Link } from "react-router";
+import benchmarkData from "../../../benchmark-results.json";
+
+const data = {
+  numberOfModels: Object.keys(benchmarkData.results[0].predictions).length,
+  numberOfImages: benchmarkData.totalImages,
+  numberOfCountries: benchmarkData.results.map((result) => result.actualCountry)
+    .length,
+  yearRange: [
+    Math.min(...benchmarkData.results.map((result) => result.actualYear)),
+    Math.max(...benchmarkData.results.map((result) => result.actualYear)),
+  ],
+};
 
 export default async function HomePage() {
   return (
@@ -62,20 +74,26 @@ export default async function HomePage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">12</div>
+              <div className="text-3xl font-bold text-primary mb-2">
+                {data.numberOfModels}
+              </div>
               <div className="text-muted-foreground">AI Models Tested</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">2,500</div>
+              <div className="text-3xl font-bold text-primary mb-2">
+                {data.numberOfImages}
+              </div>
               <div className="text-muted-foreground">Test Images</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">150</div>
+              <div className="text-3xl font-bold text-primary mb-2">
+                {data.numberOfCountries}
+              </div>
               <div className="text-muted-foreground">Countries Covered</div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-primary mb-2">
-                1900-2024
+                {data.yearRange[0]}-{data.yearRange[1]}
               </div>
               <div className="text-muted-foreground">Year Range</div>
             </div>
