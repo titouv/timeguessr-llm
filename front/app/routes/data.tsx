@@ -14,36 +14,31 @@ import { useLoaderData } from "react-router";
 
 function loadDatasetInfo() {
   const datasetFilename =
-    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/raw.jsonl";
+    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
 
   const dataset = fs.readFileSync(datasetFilename, "utf8");
-  type ScrapedRow = {
-    source: string;
-    fetchedAt: string;
-    arrayLength: number;
-    playArray: {
-      URL: string;
-      Year: string;
-      Location: {
-        lat: number;
-        lng: number;
-      };
-      Description: string;
-      License: string;
-      Country: string;
-    }[];
+  type ImageRow = {
+    URL: string;
+    Year: string;
+    Location: {
+      lat: number;
+      lng: number;
+    };
+    Description: string;
+    License: string;
+    Country: string;
   };
-  const data: ScrapedRow[] = [];
+  const data: ImageRow[] = [];
 
   for (const line of dataset.split("\n")) {
     console.log("line", line);
     if (line) {
       const json = JSON.parse(line);
-      data.push(json as ScrapedRow);
+      data.push(json as ImageRow);
     }
   }
 
-  const allImages = data.flatMap((item) => item.playArray);
+  const allImages = data;
   const uniqueImages = [...new Set(allImages.map((image) => image?.URL))];
   const uniqueCountries = [
     ...new Set(allImages.map((image) => image?.Country)),

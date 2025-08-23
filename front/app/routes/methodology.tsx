@@ -145,9 +145,10 @@ export default function MethodologyPage() {
             Official TimeGuessr Scoring System
           </h2>
           <p className="text-muted-foreground mb-6 leading-relaxed">
-            The benchmark uses the exact scoring algorithm from the original TimeGuessr game to ensure 
-            compatibility and meaningful comparison with human performance. This scoring system rewards 
-            both temporal and spatial accuracy with a maximum of 10,000 points per image.
+            The benchmark uses the exact scoring algorithm from the original
+            TimeGuessr game to ensure compatibility and meaningful comparison
+            with human performance. This scoring system rewards both temporal
+            and spatial accuracy with a maximum of 10,000 points per image.
           </p>
 
           <div className="space-y-8">

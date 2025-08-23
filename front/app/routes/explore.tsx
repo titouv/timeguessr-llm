@@ -31,10 +31,10 @@ import {
 
 function loadDatasetInfo() {
   const datasetFilename =
-    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/raw.jsonl";
+    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
 
   const dataset = fs.readFileSync(datasetFilename, "utf8");
-  type ScrapedRow = {
+  type ImageRow = {
     source: string;
     fetchedAt: string;
     arrayLength: number;
@@ -50,22 +50,17 @@ function loadDatasetInfo() {
       Country: string;
     }[];
   };
-  const data: ScrapedRow[] = [];
+  const data: ImageRow[] = [];
 
   for (const line of dataset.split("\n")) {
     if (line) {
       const json = JSON.parse(line);
-      data.push(json as ScrapedRow);
+      data.push(json as ImageRow);
     }
   }
 
-  const allImages = data.flatMap((item) => item.playArray);
-  const uniqueImages = allImages.filter(
-    (image, index, self) =>
-      index === self.findIndex((i) => i?.URL === image?.URL)
-  );
-
-  return uniqueImages.filter(Boolean);
+  const allImages = data;
+  return allImages;
 }
 
 export function loader() {
@@ -182,7 +177,9 @@ export default function ExplorePage() {
       <div className="container mx-auto py-12 space-y-12">
         {/* Geographic Map */}
         <div>
-          <h2 className="text-lg font-semibold mb-4">Geographic Distribution</h2>
+          <h2 className="text-lg font-semibold mb-4">
+            Geographic Distribution
+          </h2>
           <div className="h-96 w-full rounded-lg overflow-hidden border bg-muted/20">
             {!mapComponents || !L ? (
               <div className="h-full w-full flex items-center justify-center text-muted-foreground">
@@ -190,7 +187,8 @@ export default function ExplorePage() {
               </div>
             ) : (
               (() => {
-                const { MapContainer, TileLayer, Marker, Popup } = mapComponents;
+                const { MapContainer, TileLayer, Marker, Popup } =
+                  mapComponents;
                 return (
                   <MapContainer
                     center={mapCenter}
