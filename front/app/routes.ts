@@ -6,4 +6,5 @@ export default [
   route("/data", "routes/data.tsx"),
   route("/leaderboard", "routes/leaderboard.tsx"),
   route("/compare", "routes/compare.tsx"),
+  route("/explore", "routes/explore.tsx"),
 ] satisfies RouteConfig;

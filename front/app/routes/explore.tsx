@@ -1,0 +1,240 @@
+import { useLoaderData } from "react-router";
+import fs from "fs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Navigation } from "@/components/navigation";
+import { useMemo, useState } from "react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+
+function loadDatasetInfo() {
+  const datasetFilename =
+    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/raw.jsonl";
+
+  const dataset = fs.readFileSync(datasetFilename, "utf8");
+  type ScrapedRow = {
+    source: string;
+    fetchedAt: string;
+    arrayLength: number;
+    playArray: {
+      URL: string;
+      Year: string;
+      Location: {
+        lat: number;
+        lng: number;
+      };
+      Description: string;
+      License: string;
+      Country: string;
+    }[];
+  };
+  const data: ScrapedRow[] = [];
+
+  for (const line of dataset.split("\n")) {
+    if (line) {
+      const json = JSON.parse(line);
+      data.push(json as ScrapedRow);
+    }
+  }
+
+  const allImages = data.flatMap((item) => item.playArray);
+  const uniqueImages = allImages.filter(
+    (image, index, self) =>
+      index === self.findIndex((i) => i?.URL === image?.URL)
+  );
+
+  return uniqueImages.filter(Boolean);
+}
+
+export function loader() {
+  return loadDatasetInfo();
+}
+
+export default function ExplorePage() {
+  const images = useLoaderData<typeof loader>();
+  const [sortConfig, setSortConfig] = useState<{
+    key: "Year" | "Country" | "Description";
+    direction: "asc" | "desc";
+  } | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
+  // Calculate country counts
+  const countryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    images.forEach((image) => {
+      counts[image.Country] = (counts[image.Country] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 5); // Show top 5 countries
+  }, [images]);
+
+  // Calculate year counts for chart
+  const yearCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    images.forEach((image) => {
+      counts[image.Year] = (counts[image.Year] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([year, count]) => ({ year, count }));
+  }, [images]);
+
+  const sortedImages = useMemo(() => {
+    if (!sortConfig) return images;
+
+    return [...images].sort((a, b) => {
+      if (a[sortConfig.key] < b[sortConfig.key]) {
+        return sortConfig.direction === "asc" ? -1 : 1;
+      }
+      if (a[sortConfig.key] > b[sortConfig.key]) {
+        return sortConfig.direction === "asc" ? 1 : -1;
+      }
+      return 0;
+    });
+  }, [images, sortConfig]);
+
+  const requestSort = (key: "Year" | "Country" | "Description") => {
+    if (!sortConfig || sortConfig.key !== key) {
+      setSortConfig({ key, direction: "asc" });
+    } else {
+      setSortConfig({
+        key,
+        direction: sortConfig.direction === "asc" ? "desc" : "asc",
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navigation currentPage="Explore" />
+
+      <div className="container mx-auto py-12">
+        {/* Year Distribution Chart */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold mb-4">
+            Number of Images per Year
+          </h2>
+          <div className="bg-white p-4 rounded-lg shadow-sm">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={yearCounts}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="year" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="count" fill="#3b82f6" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Country Statistics Table */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold mb-4">
+            Most Represented Countries
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Country</TableHead>
+                <TableHead className="text-right">Count</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {countryCounts.map(([country, count]) => (
+                <TableRow key={country}>
+                  <TableCell className="font-medium">{country}</TableCell>
+                  <TableCell className="text-right">{count}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Main Images Table */}
+        <div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead
+                  onClick={() => requestSort("Year")}
+                  className="cursor-pointer"
+                >
+                  Year{" "}
+                  {sortConfig?.key === "Year" &&
+                    (sortConfig.direction === "asc" ? "↑" : "↓")}
+                </TableHead>
+                <TableHead
+                  onClick={() => requestSort("Country")}
+                  className="cursor-pointer"
+                >
+                  Country{" "}
+                  {sortConfig?.key === "Country" &&
+                    (sortConfig.direction === "asc" ? "↑" : "↓")}
+                </TableHead>
+                <TableHead
+                  onClick={() => requestSort("Description")}
+                  className="cursor-pointer"
+                >
+                  Description{" "}
+                  {sortConfig?.key === "Description" &&
+                    (sortConfig.direction === "asc" ? "↑" : "↓")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sortedImages.map((image) => (
+                <TableRow
+                  key={image.URL}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => setSelectedImage(image.URL)}
+                >
+                  <TableCell>{image.Year}</TableCell>
+                  <TableCell>{image.Country}</TableCell>
+                  <TableCell>{image.Description}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {selectedImage && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full h-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={selectedImage}
+              alt="Selected image"
+              className="w-full h-auto rounded-lg"
+            />
+            <button
+              className="absolute top-4 right-4 bg-black/50 text-white rounded-full p-2 hover:bg-black/75"
+              onClick={() => setSelectedImage(null)}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
