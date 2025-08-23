@@ -45,9 +45,22 @@ export class BenchmarkRunner {
   }
 
   async run(): Promise<BenchmarkResult[]> {
-    const images = this.config.maxImages
-      ? this.dataLoader.getRandomImages(this.config.maxImages)
-      : this.dataLoader.getAllImages();
+    let images: TimeGuessrImage[];
+    if (this.config.imageUrls && this.config.imageUrls.length > 0) {
+      images = this.dataLoader.getImagesByUrls(this.config.imageUrls);
+    } else if (this.config.maxImages) {
+      images = this.config.seed
+        ? this.dataLoader.getRandomImagesDeterministic(
+            this.config.maxImages,
+            this.config.seed
+          )
+        : this.dataLoader.getRandomImages(this.config.maxImages);
+    } else {
+      images = this.dataLoader.getAllImages();
+    }
+
+    // Persist the exact image list into the config for reproducibility
+    this.config.imageUrls = images.map((img) => img.URL);
 
     console.log(
       `Starting benchmark with ${images.length} images and ${this.config.models.length} models`
@@ -181,9 +194,19 @@ export class BenchmarkRunner {
   }
 
   private saveResults(results: BenchmarkResult[]): void {
+    const sanitizedConfig = {
+      ...this.config,
+      // Persist only model names for portability
+      models: this.config.models.map((m) => ({ name: m.name })),
+      // Persist explicit image URL list to enable exact reruns
+      imageUrls: (this.config.imageUrls && this.config.imageUrls.length > 0)
+        ? this.config.imageUrls
+        : undefined,
+    } as any;
+
     const output = {
       timestamp: new Date().toISOString(),
-      config: this.config,
+      config: sanitizedConfig,
       totalImages: results.length,
       results,
       summary: this.generateSummary(results),

@@ -51,7 +51,8 @@ bun run benchmark run \
   --models gpt4v,claude3 \
   --concurrency 3 \
   --output results.json \
-  --skip-errors
+  --skip-errors \
+  --seed 42
 ```
 
 ### Dataset Statistics
@@ -61,6 +62,9 @@ View information about the dataset:
 ```bash
 bun run benchmark stats
 ```
+
+Notes:
+- Use `--seed` with `run` for deterministic image selection when sampling from the dataset.
 
 ## CLI Options
 

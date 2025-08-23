@@ -200,6 +200,7 @@ program
     DEFAULT_MODELS.map((m) => m.name).join(",")
   )
   .option("--skip-errors", "Skip images that cause errors", false)
+  .option("--seed <seed>", "Deterministic seed for image selection")
   .action(async (options) => {
     try {
       // Validate data file exists
@@ -227,6 +228,7 @@ program
         concurrency: parseInt(options.concurrency),
         skipErrors: options.skipErrors,
         outputFile: options.output,
+        seed: options.seed,
       };
 
       console.log(chalk.cyan("🚀 Starting benchmark..."));
@@ -248,6 +250,8 @@ program
       process.exit(1);
     }
   });
+
+// Rerun command removed per request; use --seed for reproducibility.
 
 program
   .command("stats")

@@ -60,4 +60,8 @@ export interface BenchmarkConfig {
   concurrency?: number;
   skipErrors?: boolean;
   outputFile?: string;
+  // Optional deterministic seed for image selection
+  seed?: string;
+  // Optional explicit list of image URLs to run
+  imageUrls?: string[];
 }
