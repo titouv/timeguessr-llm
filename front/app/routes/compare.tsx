@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -26,6 +26,243 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
+import type { Route } from "./+types/compare";
+
+export const links: Route.LinksFunction = () => [
+  {
+    rel: "stylesheet",
+    href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  },
+];
+
+// Dynamic import for map components to avoid SSR issues
+const LazyMap = ({ currentImage, calculateDistance }: { currentImage: any, calculateDistance: Function }) => {
+  const [mapComponents, setMapComponents] = useState<any>(null);
+  const [L, setL] = useState<any>(null);
+
+  useEffect(() => {
+    // Dynamic import to avoid SSR issues
+    Promise.all([
+      import("react-leaflet"),
+      import("leaflet")
+    ]).then(([reactLeaflet, leaflet]) => {
+      setMapComponents(reactLeaflet);
+      setL(leaflet.default);
+      
+      // Fix for default markers in react-leaflet
+      delete (leaflet.default.Icon.Default.prototype as any)._getIconUrl;
+      leaflet.default.Icon.Default.mergeOptions({
+        iconRetinaUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+        iconUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+        shadowUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+      });
+    });
+  }, []);
+
+  if (!mapComponents || !L) {
+    return (
+      <div className="h-80 w-full rounded-lg overflow-hidden border bg-muted/20 flex items-center justify-center">
+        <div className="text-muted-foreground">Loading map...</div>
+      </div>
+    );
+  }
+
+  const { MapContainer, TileLayer, Marker, Popup, Polyline } = mapComponents;
+
+  // Create custom icons
+  const groundTruthIcon = new L.Icon({
+    iconUrl:
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+    iconRetinaUrl:
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+    shadowUrl:
+      "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+  });
+
+  const modelIcons = [
+    new L.Icon({
+      iconUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+      iconRetinaUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png",
+      shadowUrl:
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+      iconSize: [20, 33],
+      iconAnchor: [10, 33],
+      popupAnchor: [1, -28],
+    }),
+    new L.Icon({
+      iconUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+      iconRetinaUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
+      shadowUrl:
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+      iconSize: [20, 33],
+      iconAnchor: [10, 33],
+      popupAnchor: [1, -28],
+    }),
+    new L.Icon({
+      iconUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png",
+      iconRetinaUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png",
+      shadowUrl:
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+      iconSize: [20, 33],
+      iconAnchor: [10, 33],
+      popupAnchor: [1, -28],
+    }),
+  ];
+
+  // Calculate map center and zoom based on all prediction points
+  const calculateMapSettings = () => {
+    const allPoints: [number, number][] = [];
+    allPoints.push([currentImage.groundTruth.location.lat, currentImage.groundTruth.location.lng]);
+    
+    currentImage.predictions.forEach((prediction: any) => {
+      allPoints.push([prediction.location.lat, prediction.location.lng]);
+    });
+
+    // Calculate center point
+    const centerLat = allPoints.reduce((sum, point) => sum + point[0], 0) / allPoints.length;
+    const centerLng = allPoints.reduce((sum, point) => sum + point[1], 0) / allPoints.length;
+
+    // Calculate bounds to fit all points
+    const lats = allPoints.map((point) => point[0]);
+    const lngs = allPoints.map((point) => point[1]);
+    const latRange = Math.max(...lats) - Math.min(...lats);
+    const lngRange = Math.max(...lngs) - Math.min(...lngs);
+    const maxRange = Math.max(latRange, lngRange);
+
+    // Determine zoom level based on the spread of points
+    let zoom = 2;
+    if (maxRange < 0.1) zoom = 12;
+    else if (maxRange < 1) zoom = 8;
+    else if (maxRange < 10) zoom = 5;
+    else if (maxRange < 50) zoom = 3;
+
+    return { center: [centerLat, centerLng] as [number, number], zoom };
+  };
+
+  const mapSettings = calculateMapSettings();
+
+  return (
+    <div className="h-80 w-full rounded-lg overflow-hidden border">
+      <MapContainer
+        center={mapSettings.center}
+        zoom={mapSettings.zoom}
+        style={{ height: "100%", width: "100%" }}
+      >
+        <TileLayer
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        />
+
+        {/* Ground truth marker */}
+        <Marker
+          position={[currentImage.groundTruth.location.lat, currentImage.groundTruth.location.lng]}
+          icon={groundTruthIcon}
+        >
+          <Popup>
+            <div className="max-w-sm">
+              <div className="space-y-1">
+                <div className="font-semibold text-green-600">
+                  Ground Truth
+                </div>
+                <div className="text-sm">
+                  <strong>Location:</strong> {currentImage.groundTruth.location.city}, {currentImage.groundTruth.location.country}
+                </div>
+                <div className="text-sm">
+                  <strong>Year:</strong> {currentImage.groundTruth.year}
+                </div>
+                <div className="text-xs text-gray-600">
+                  {currentImage.groundTruth.location.lat.toFixed(4)}, {currentImage.groundTruth.location.lng.toFixed(4)}
+                </div>
+              </div>
+            </div>
+          </Popup>
+        </Marker>
+
+        {/* Model prediction markers and lines */}
+        {currentImage.predictions.map((prediction: any, index: number) => {
+          const distance = calculateDistance(
+            prediction.location.lat,
+            prediction.location.lng,
+            currentImage.groundTruth.location.lat,
+            currentImage.groundTruth.location.lng
+          );
+
+          const colors = ["#2A81CB", "#CB2B3E", "#9C2BCB"];
+
+          return (
+            <div key={prediction.model}>
+              {/* Line from ground truth to prediction */}
+              <Polyline
+                positions={[
+                  [currentImage.groundTruth.location.lat, currentImage.groundTruth.location.lng],
+                  [prediction.location.lat, prediction.location.lng],
+                ]}
+                color={colors[index]}
+                weight={2}
+                opacity={0.7}
+                dashArray="5, 5"
+              />
+
+              {/* Prediction marker */}
+              <Marker
+                position={[prediction.location.lat, prediction.location.lng]}
+                icon={modelIcons[index]}
+              >
+                <Popup>
+                  <div className="max-w-sm">
+                    <div className="space-y-2">
+                      <div className="font-semibold" style={{ color: colors[index] }}>
+                        {prediction.model}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <strong>Predicted Year:</strong> {prediction.year.predicted}
+                        </div>
+                        <div>
+                          <strong>Actual Year:</strong> {currentImage.groundTruth.year}
+                        </div>
+                        <div>
+                          <strong>Distance Error:</strong> {distance} km
+                        </div>
+                        <div>
+                          <strong>Confidence:</strong> {prediction.location.confidence}/10
+                        </div>
+                      </div>
+                      <div className="text-sm">
+                        <strong>Location:</strong> {prediction.location.city}, {prediction.location.country}
+                      </div>
+                      <div className="text-xs text-gray-600">
+                        {prediction.location.lat.toFixed(4)}, {prediction.location.lng.toFixed(4)}
+                      </div>
+                      <div className="bg-blue-50 p-2 rounded text-sm">
+                        <strong>Reasoning:</strong>
+                        <div className="text-xs text-gray-700 italic mt-1">
+                          "{prediction.year.reasoning}"
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            </div>
+          );
+        })}
+      </MapContainer>
+    </div>
+  );
+};
 
 // Mock data for image comparisons
 const sampleImages = [
@@ -417,63 +654,25 @@ export default function ComparePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="relative bg-muted/20 rounded-lg p-6 h-64 overflow-hidden">
-                    {/* Simple coordinate visualization */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="relative w-full h-full">
-                        {/* Ground truth marker */}
-                        <div
-                          className="absolute w-3 h-3 bg-green-500 rounded-full border-2 border-white shadow-lg"
-                          style={{
-                            left: `${50 + (currentImage.groundTruth.location.lng / 180) * 40}%`,
-                            top: `${50 - (currentImage.groundTruth.location.lat / 90) * 40}%`,
-                          }}
-                          title="Ground Truth"
-                        />
+                  <LazyMap 
+                    currentImage={currentImage}
+                    calculateDistance={calculateDistance}
+                  />
 
-                        {/* Model predictions */}
-                        {currentImage.predictions.map((prediction, index) => {
-                          const colors = [
-                            "bg-blue-500",
-                            "bg-red-500",
-                            "bg-purple-500",
-                          ];
-                          return (
-                            <div
-                              key={prediction.model}
-                              className={`absolute w-3 h-3 ${colors[index]} rounded-full border-2 border-white shadow-lg`}
-                              style={{
-                                left: `${50 + (prediction.location.lng / 180) * 40}%`,
-                                top: `${50 - (prediction.location.lat / 90) * 40}%`,
-                              }}
-                              title={prediction.model}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Legend */}
-                    <div className="absolute bottom-2 left-2 bg-background/90 rounded p-2 text-xs">
-                      <div className="flex items-center space-x-1 mb-1">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  {/* Map Legend */}
+                  <div className="mt-4 bg-muted/20 p-3 rounded-lg">
+                    <div className="text-sm font-semibold mb-2">Map Legend</div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                         <span>Ground Truth</span>
                       </div>
                       {currentImage.predictions.map((prediction, index) => {
-                        const colors = [
-                          "bg-blue-500",
-                          "bg-red-500",
-                          "bg-purple-500",
-                        ];
+                        const colors = ["bg-blue-500", "bg-red-500", "bg-purple-500"];
                         return (
-                          <div
-                            key={prediction.model}
-                            className="flex items-center space-x-1"
-                          >
-                            <div
-                              className={`w-2 h-2 ${colors[index]} rounded-full`}
-                            ></div>
-                            <span>{prediction.model}</span>
+                          <div key={prediction.model} className="flex items-center space-x-2">
+                            <div className={`w-3 h-3 ${colors[index]} rounded-full`}></div>
+                            <span className="truncate">{prediction.model}</span>
                           </div>
                         );
                       })}

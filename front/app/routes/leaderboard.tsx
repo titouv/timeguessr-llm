@@ -17,129 +17,62 @@ import {
 import { Navigation } from "@/components/navigation";
 import { Link } from "react-router";
 
-// Mock data for the leaderboard
-const leaderboardData = [
-  {
-    rank: 1,
-    model: "Claude 3.5 Sonnet",
-    organization: "Anthropic",
-    type: "Vision-Language",
-    locationAccuracy: 82.1,
-    yearMAE: 10.8,
-    decadeAccuracy: 89.4,
-    overallScore: 87.2,
-    parameters: "Unknown",
-    releaseDate: "2024-06",
-  },
-  {
-    rank: 2,
-    model: "GPT-4V",
-    organization: "OpenAI",
-    type: "Vision-Language",
-    locationAccuracy: 78.2,
-    yearMAE: 12.4,
-    decadeAccuracy: 85.7,
-    overallScore: 83.8,
-    parameters: "Unknown",
-    releaseDate: "2023-09",
-  },
-  {
-    rank: 3,
-    model: "Gemini Pro Vision",
-    organization: "Google",
-    type: "Vision-Language",
-    locationAccuracy: 75.6,
-    yearMAE: 15.2,
-    decadeAccuracy: 82.3,
-    overallScore: 80.9,
-    parameters: "Unknown",
-    releaseDate: "2023-12",
-  },
-  {
-    rank: 4,
-    model: "LLaVA-1.6-34B",
-    organization: "LLaVA Team",
-    type: "Open Source",
-    locationAccuracy: 71.8,
-    yearMAE: 18.6,
-    decadeAccuracy: 78.2,
-    overallScore: 76.4,
-    parameters: "34B",
-    releaseDate: "2024-01",
-  },
-  {
-    rank: 5,
-    model: "Qwen-VL-Chat",
-    organization: "Alibaba",
-    type: "Vision-Language",
-    locationAccuracy: 68.9,
-    yearMAE: 21.3,
-    decadeAccuracy: 74.6,
-    overallScore: 72.8,
-    parameters: "7B",
-    releaseDate: "2023-08",
-  },
-  {
-    rank: 6,
-    model: "InstructBLIP",
-    organization: "Salesforce",
-    type: "Open Source",
-    locationAccuracy: 65.4,
-    yearMAE: 24.7,
-    decadeAccuracy: 71.2,
-    overallScore: 69.1,
-    parameters: "13B",
-    releaseDate: "2023-05",
-  },
-  {
-    rank: 7,
-    model: "BLIP-2",
-    organization: "Salesforce",
-    type: "Open Source",
-    locationAccuracy: 62.1,
-    yearMAE: 28.4,
-    decadeAccuracy: 67.8,
-    overallScore: 65.3,
-    parameters: "2.7B",
-    releaseDate: "2023-01",
-  },
-  {
-    rank: 8,
-    model: "LLaVA-1.5-13B",
-    organization: "LLaVA Team",
-    type: "Open Source",
-    locationAccuracy: 59.7,
-    yearMAE: 31.2,
-    decadeAccuracy: 64.5,
-    overallScore: 62.8,
-    parameters: "13B",
-    releaseDate: "2023-10",
-  },
-  {
-    rank: 9,
-    model: "MiniGPT-4",
-    organization: "KAUST",
-    type: "Open Source",
-    locationAccuracy: 56.3,
-    yearMAE: 35.8,
-    decadeAccuracy: 60.1,
-    overallScore: 58.9,
-    parameters: "13B",
-    releaseDate: "2023-04",
-  },
-  {
-    rank: 10,
-    model: "Flamingo",
-    organization: "DeepMind",
-    type: "Research",
-    locationAccuracy: 52.8,
-    yearMAE: 39.6,
-    decadeAccuracy: 56.7,
-    overallScore: 55.2,
-    parameters: "80B",
-    releaseDate: "2022-04",
-  },
-];
+import rawData from "../../../benchmark-results.json";
+
+// Transform benchmark summary into leaderboard rows
+type SummaryEntry = {
+  averageScore: number;
+  medianScore: number;
+  averageYearDiff: number;
+  medianYearDiff: number;
+  averageDistance: number;
+  medianDistance: number;
+  perfectYears: number;
+  perfectLocations: number;
+  totalResults: number;
+  averageGenerationTimeMs: number;
+  medianGenerationTimeMs: number;
+  totalGenerationTimeMs: number;
+};
+
+interface BenchmarkJson {
+  timestamp: string;
+  totalImages: number;
+  summary: Record<string, SummaryEntry>;
+}
+
+const data = rawData as BenchmarkJson;
+
+const leaderboardData = Object.entries(data.summary)
+  .map(([model, s]) => {
+    const [organization, modelNameRest] = model.split("/", 2);
+    return {
+      model: modelNameRest,
+      organization,
+      modelName: modelNameRest || organization,
+      averageScore: Number(s.averageScore.toFixed(0)),
+      medianScore: s.medianScore,
+      averageYearDiff: s.averageYearDiff,
+      averageDistance: s.averageDistance,
+      perfectYears: s.perfectYears,
+      perfectLocations: s.perfectLocations,
+      totalResults: s.totalResults,
+      averageGenerationTimeMs: s.averageGenerationTimeMs,
+      locationAccuracy: s.totalResults
+        ? (Number(s.perfectLocations) / Number(s.totalResults)) * 100
+        : 0,
+      yearMAE: s.averageYearDiff, // using averageYearDiff as MAE
+      decadeAccuracy: s.totalResults
+        ? (Number(s.perfectYears) / Number(s.totalResults)) * 100
+        : 0,
+    };
+  })
+  .sort((a, b) => b.averageScore - a.averageScore)
+  .map((row, idx) => ({
+    rank: idx + 1,
+    overallScore: row.averageScore,
+    ...row,
+  }));
 
 export default function LeaderboardPage() {
   return (
@@ -166,7 +99,9 @@ export default function LeaderboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
-              <div className="text-2xl font-bold text-primary mb-1">10</div>
+              <div className="text-2xl font-bold text-primary mb-1">
+                {leaderboardData.length}
+              </div>
               <div className="text-sm text-muted-foreground">
                 Models Evaluated
               </div>
@@ -174,7 +109,12 @@ export default function LeaderboardPage() {
           </Card>
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
-              <div className="text-2xl font-bold text-primary mb-1">82.1%</div>
+              <div className="text-2xl font-bold text-primary mb-1">
+                {Math.max(
+                  ...leaderboardData.map((m) => m.locationAccuracy)
+                ).toFixed(1)}
+                %
+              </div>
               <div className="text-sm text-muted-foreground">
                 Best Location Accuracy
               </div>
@@ -182,13 +122,20 @@ export default function LeaderboardPage() {
           </Card>
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
-              <div className="text-2xl font-bold text-primary mb-1">10.8</div>
+              <div className="text-2xl font-bold text-primary mb-1">
+                {Math.min(...leaderboardData.map((m) => m.yearMAE)).toFixed(1)}
+              </div>
               <div className="text-sm text-muted-foreground">Best Year MAE</div>
             </CardContent>
           </Card>
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
-              <div className="text-2xl font-bold text-primary mb-1">89.4%</div>
+              <div className="text-2xl font-bold text-primary mb-1">
+                {Math.max(
+                  ...leaderboardData.map((m) => m.decadeAccuracy)
+                ).toFixed(1)}
+                %
+              </div>
               <div className="text-sm text-muted-foreground">
                 Best Decade Accuracy
               </div>
@@ -272,6 +219,9 @@ export default function LeaderboardPage() {
                     <th className="text-left py-3 px-2 font-semibold text-foreground">
                       Organization
                     </th>
+                    <th className="text-left py-3 px-2 font-semibold text-foreground">
+                      Avg Distance (km)
+                    </th>
                     <th className="text-center py-3 px-2 font-semibold text-foreground">
                       Location Acc.
                     </th>
@@ -279,7 +229,10 @@ export default function LeaderboardPage() {
                       Year MAE
                     </th>
                     <th className="text-center py-3 px-2 font-semibold text-foreground">
-                      Decade Acc.
+                      Perfect Years
+                    </th>
+                    <th className="text-center py-3 px-2 font-semibold text-foreground">
+                      Perfect Locations
                     </th>
                     <th className="text-center py-3 px-2 font-semibold text-foreground">
                       Overall Score
@@ -290,7 +243,7 @@ export default function LeaderboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leaderboardData.map((model, index) => (
+                  {leaderboardData.map((model) => (
                     <tr
                       key={model.rank}
                       className="border-b border-border/50 hover:bg-muted/30 transition-colors"
@@ -317,7 +270,7 @@ export default function LeaderboardPage() {
                             {model.model}
                           </div>
                           <div className="flex items-center space-x-2 mt-1">
-                            <Badge
+                            {/* <Badge
                               variant={
                                 model.type === "Open Source"
                                   ? "secondary"
@@ -326,7 +279,7 @@ export default function LeaderboardPage() {
                               className="text-xs"
                             >
                               {model.type}
-                            </Badge>
+                            </Badge> */}
                             {model.parameters !== "Unknown" && (
                               <span className="text-xs text-muted-foreground">
                                 {model.parameters}
@@ -336,16 +289,19 @@ export default function LeaderboardPage() {
                         </div>
                       </td>
                       <td className="py-4 px-2">
-                        <span className="text-muted-foreground">
+                        <div className="font-semibold text-foreground">
                           {model.organization}
-                        </span>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {model.releaseDate}
                         </div>
+                      </td>
+                      <td className="py-4 px-2">
+                        <div className="font-semibold text-foreground text-right md:text-left">
+                          {model.averageDistance.toFixed(1)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">km</div>
                       </td>
                       <td className="py-4 px-2 text-center">
                         <div className="font-semibold text-foreground">
-                          {model.locationAccuracy}%
+                          {model.locationAccuracy.toFixed(1)}%
                         </div>
                         <div className="w-full bg-muted rounded-full h-1.5 mt-1">
                           <div
@@ -364,13 +320,12 @@ export default function LeaderboardPage() {
                       </td>
                       <td className="py-4 px-2 text-center">
                         <div className="font-semibold text-foreground">
-                          {model.decadeAccuracy}%
+                          {model.perfectYears}
                         </div>
-                        <div className="w-full bg-muted rounded-full h-1.5 mt-1">
-                          <div
-                            className="bg-secondary h-1.5 rounded-full"
-                            style={{ width: `${model.decadeAccuracy}%` }}
-                          ></div>
+                      </td>
+                      <td className="py-4 px-2 text-center">
+                        <div className="font-semibold text-foreground">
+                          {model.perfectLocations}
                         </div>
                       </td>
                       <td className="py-4 px-2 text-center">
