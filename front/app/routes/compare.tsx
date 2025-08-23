@@ -647,6 +647,37 @@ export default function ComparePage() {
                       {/* Timeline line */}
                       <div className="absolute top-16 left-0 right-0 h-0.5 bg-gray-300"></div>
 
+                      {/* 5-Year Interval Bars */}
+                      <div className="absolute top-8 left-0 right-0 h-8">
+                        {(() => {
+                          const { startYear, endYear } = getVisibleRange();
+                          const range = endYear - startYear;
+                          const bars = [];
+
+                          // Generate 5-year intervals across the visible range
+                          for (
+                            let year = Math.ceil(startYear / 5) * 5;
+                            year <= Math.floor(endYear / 5) * 5;
+                            year += 5
+                          ) {
+                            const percentage =
+                              ((year - startYear) / range) * 100;
+                            bars.push(
+                              <div
+                                key={year}
+                                className="absolute w-px bg-gray-300 opacity-30 h-8"
+                                style={{
+                                  left: `${percentage}%`,
+                                }}
+                                title={`${year}`}
+                              />
+                            );
+                          }
+
+                          return bars;
+                        })()}
+                      </div>
+
                       {/* Dynamic Year markers */}
                       <div className="absolute top-20 left-0 right-0 flex justify-between text-xs text-gray-500">
                         {Array.from({ length: 6 }, (_, i) => {
@@ -717,7 +748,9 @@ export default function ComparePage() {
                                 ></div>
                                 {hoveredModel === modelName && (
                                   <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded shadow-lg mt-1 whitespace-nowrap z-20">
-                                    <div className="font-semibold">{modelName}</div>
+                                    <div className="font-semibold">
+                                      {modelName}
+                                    </div>
                                     <div className="text-center">
                                       {prediction.year}{" "}
                                       <span
