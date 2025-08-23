@@ -16,8 +16,8 @@ export class DataLoader {
 
       for (const line of lines) {
         if (line.trim()) {
-          const parsed = JSON.parse(line) as ScrapedData;
-          this.data.push(...parsed.playArray);
+          const parsed = JSON.parse(line) as ScrapedData["playArray"][number];
+          this.data.push(parsed);
         }
       }
 
