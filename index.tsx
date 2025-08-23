@@ -25,7 +25,7 @@ const openrouter = createOpenRouter({
 });
 
 // Default model configurations
-const DEFAULT_MODELS: ModelConfig[] = [
+export const DEFAULT_MODELS: ModelConfig[] = [
   /* Proprietary models */
   // Gemini models
   {
