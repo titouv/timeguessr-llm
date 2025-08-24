@@ -79,13 +79,23 @@ interface BenchmarkJson {
 
 const data = rawData as BenchmarkJson;
 
+// Open source models list
+const openSourceModels = [
+  "llama-4-maverick",
+  "mistral-small",
+  "qwen2.5-vl-72b-instruct",
+  "gemma-3-27b-it",
+];
+
 const leaderboardData = Object.entries(data.summary)
   .map(([model, s]) => {
     const [organization, modelNameRest] = model.split("/", 2);
+    const modelName = modelNameRest || organization;
     return {
-      model: modelNameRest || organization,
+      model: modelName,
       organization,
-      modelName: modelNameRest || organization,
+      modelName: modelName,
+      isOpenSource: openSourceModels.includes(modelName),
       averageScore: s.averageScore,
       medianScore: s.medianScore,
       averageYearDiff: s.averageYearDiff,
@@ -453,8 +463,16 @@ export default function LeaderboardPage() {
                         </div>
                       </td>
                       <td className="py-4 px-2">
-                        <div className="font-medium text-foreground">
+                        <div className="font-medium text-foreground flex items-center gap-2">
                           {model.model}
+                          {model.isOpenSource && (
+                            <Badge
+                              variant="outline"
+                              className="text-xs bg-green-50 text-green-700 border-green-200"
+                            >
+                              Open Source
+                            </Badge>
+                          )}
                         </div>
                       </td>
                       <td className="py-4 px-2 text-right">
