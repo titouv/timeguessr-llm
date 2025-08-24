@@ -41,9 +41,11 @@ export const links: Route.LinksFunction = () => [
 const LazyMap = ({
   currentImage,
   calculateDistance,
+  imageIndex,
 }: {
   currentImage: BenchmarkResult;
   calculateDistance: Function;
+  imageIndex: number;
 }) => {
   const [mapComponents, setMapComponents] = useState<any>(null);
   const [L, setL] = useState<any>(null);
@@ -168,6 +170,7 @@ const LazyMap = ({
   return (
     <div className="h-80 w-full rounded-lg overflow-hidden border">
       <MapContainer
+        key={imageIndex}
         center={mapSettings.center}
         zoom={mapSettings.zoom}
         style={{ height: "100%", width: "100%" }}
@@ -540,6 +543,7 @@ export default function ComparePage() {
                       <LazyMap
                         currentImage={currentImage}
                         calculateDistance={calculateDistance}
+                        imageIndex={currentImageIndex}
                       />
                     </div>
 
