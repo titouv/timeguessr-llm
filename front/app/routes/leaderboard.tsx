@@ -59,6 +59,10 @@ import rawData from "../../../benchmark-results.json";
 type SummaryEntry = {
   averageScore: number;
   medianScore: number;
+  averageLocationScore: number;
+  medianLocationScore: number;
+  averageYearScore: number;
+  medianYearScore: number;
   averageYearDiff: number;
   medianYearDiff: number;
   averageDistance: number;
@@ -554,7 +558,10 @@ export default function LeaderboardPage() {
                       averageScore: m.averageScore,
                     }));
                     return (
-                      <BarChart data={top} margin={{ top: 10, right: 10, bottom: 10, left: 60 }}>
+                      <BarChart
+                        data={top}
+                        margin={{ top: 10, right: 10, bottom: 10, left: 60 }}
+                      >
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis
                           dataKey="model"

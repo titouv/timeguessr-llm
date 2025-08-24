@@ -199,9 +199,10 @@ export class BenchmarkRunner {
       // Persist only model names for portability
       models: this.config.models.map((m) => ({ name: m.name })),
       // Persist explicit image URL list to enable exact reruns
-      imageUrls: (this.config.imageUrls && this.config.imageUrls.length > 0)
-        ? this.config.imageUrls
-        : undefined,
+      imageUrls:
+        this.config.imageUrls && this.config.imageUrls.length > 0
+          ? this.config.imageUrls
+          : undefined,
     } as any;
 
     const output = {
@@ -241,9 +242,19 @@ export class BenchmarkRunner {
         .map((p) => p!.generationTimeMs)
         .filter((t): t is number => t !== undefined);
 
+      // Extract location and year scores from individual results
+      const locationScores = modelResults.map((r) => r!.locationScore);
+      const yearScores = modelResults.map((r) => r!.yearScore);
+
       summary[model.name] = {
         averageScore: scores.reduce((a, b) => a + b, 0) / scores.length,
         medianScore: median(scores),
+        averageLocationScore:
+          locationScores.reduce((a, b) => a + b, 0) / locationScores.length,
+        medianLocationScore: median(locationScores),
+        averageYearScore:
+          yearScores.reduce((a, b) => a + b, 0) / yearScores.length,
+        medianYearScore: median(yearScores),
         averageYearDiff:
           yearDiffs.reduce((a, b) => a + b, 0) / yearDiffs.length,
         medianYearDiff: median(yearDiffs),
