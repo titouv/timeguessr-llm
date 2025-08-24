@@ -579,7 +579,7 @@ export default function ComparePage() {
         <div className="space-y-4 mb-8">
           {/* Main Navigation */}
           <Card className="border-border">
-            <CardContent className="py-4">
+            <CardContent className="py-4 space-y-3">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center space-x-2">
                   <Button variant="outline" size="sm" onClick={prevImage}>
@@ -624,12 +624,6 @@ export default function ComparePage() {
                   </Button>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Subtle Keyboard Hint */}
-          <Card className="border-border">
-            <CardContent className="py-2">
               <div className="text-xs text-muted-foreground/50 text-center">
                 Use arrow keys or space to navigate
               </div>
