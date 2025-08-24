@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+
 import {
   MapPin,
   Target,
@@ -19,6 +20,9 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  Globe,
+  Grid3X3,
+  X,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { Route } from "./+types/compare";
@@ -305,6 +309,9 @@ export default function ComparePage() {
   // Hover state for model tooltips
   const [hoveredModel, setHoveredModel] = useState<string | null>(null);
 
+  // Gallery view state - show by default
+  const [showGallery, setShowGallery] = useState(true);
+
   if (!benchmarkData) {
     return (
       <div className="min-h-screen bg-background">
@@ -330,6 +337,49 @@ export default function ComparePage() {
         (prev - 1 + benchmarkData.results.length) % benchmarkData.results.length
     );
   };
+
+  const goToRandomImage = () => {
+    const randomIndex = Math.floor(
+      Math.random() * benchmarkData.results.length
+    );
+    setCurrentImageIndex(randomIndex);
+  };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Only handle if no input/textarea is focused
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      switch (e.key) {
+        case "ArrowLeft":
+          e.preventDefault();
+          prevImage();
+          break;
+        case "ArrowRight":
+        case " ":
+          e.preventDefault();
+          nextImage();
+          break;
+        case "Home":
+          e.preventDefault();
+          setCurrentImageIndex(0);
+          break;
+        case "End":
+          e.preventDefault();
+          setCurrentImageIndex(benchmarkData.results.length - 1);
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, [benchmarkData.results.length]);
 
   const getAccuracyColor = (isCorrect: boolean, confidence?: number) => {
     if (isCorrect)
@@ -412,6 +462,100 @@ export default function ComparePage() {
     return ((year - startYear) / range) * 100;
   };
 
+  // Mini-map component for overview
+  const MiniMap = () => {
+    const [miniMapComponents, setMiniMapComponents] = useState<any>(null);
+    const [L, setL] = useState<any>(null);
+
+    useEffect(() => {
+      Promise.all([import("react-leaflet"), import("leaflet")]).then(
+        ([reactLeaflet, leaflet]) => {
+          setMiniMapComponents(reactLeaflet);
+          setL(leaflet.default);
+
+          delete (leaflet.default.Icon.Default.prototype as any)._getIconUrl;
+          leaflet.default.Icon.Default.mergeOptions({
+            iconRetinaUrl:
+              "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+            iconUrl:
+              "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+            shadowUrl:
+              "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+          });
+        }
+      );
+    }, []);
+
+    if (!miniMapComponents || !L) {
+      return (
+        <div className="h-32 w-full rounded-lg border bg-muted/20 flex items-center justify-center">
+          <div className="text-xs text-muted-foreground">
+            Loading overview...
+          </div>
+        </div>
+      );
+    }
+
+    const { MapContainer, TileLayer, CircleMarker, Popup } = miniMapComponents;
+
+    // Calculate bounds for all images
+    const allPoints = benchmarkData.results.map(
+      (result) =>
+        [result.actualLocation.lat, result.actualLocation.lng] as [
+          number,
+          number,
+        ]
+    );
+    const bounds = L.latLngBounds(allPoints);
+
+    return (
+      <div className="h-32 w-full rounded-lg overflow-hidden border">
+        <MapContainer
+          bounds={bounds}
+          zoom={2}
+          style={{ height: "100%", width: "100%" }}
+          zoomControl={false}
+          scrollWheelZoom={false}
+          doubleClickZoom={false}
+          dragging={false}
+        >
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          />
+
+          {/* Show all image locations */}
+          {benchmarkData.results.map((result, index) => (
+            <CircleMarker
+              key={index}
+              center={[result.actualLocation.lat, result.actualLocation.lng]}
+              radius={currentImageIndex === index ? 6 : 3}
+              fillColor={currentImageIndex === index ? "#3b82f6" : "#6b7280"}
+              color={currentImageIndex === index ? "#1e40af" : "#374151"}
+              weight={currentImageIndex === index ? 2 : 1}
+              fillOpacity={currentImageIndex === index ? 0.8 : 0.4}
+              eventHandlers={{
+                click: () => setCurrentImageIndex(index),
+              }}
+            >
+              <Popup>
+                <div className="text-sm">
+                  <div className="font-semibold">Image {index + 1}</div>
+                  <div>
+                    {result.actualCountry} ({result.actualYear})
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    Click to view
+                  </div>
+                </div>
+              </Popup>
+            </CircleMarker>
+          ))}
+        </MapContainer>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Compare Models" />
@@ -431,26 +575,134 @@ export default function ComparePage() {
           </p>
         </div>
 
-        {/* Controls */}
-        <div className="flex flex-col lg:flex-row gap-4 mb-8">
-          <Card className="border-border flex-1">
-            <CardContent className="">
-              <div className="flex items-center justify-center">
-                <div className="flex items-center space-x-4">
+        {/* Enhanced Navigation Controls */}
+        <div className="space-y-4 mb-8">
+          {/* Main Navigation */}
+          <Card className="border-border">
+            <CardContent className="py-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center space-x-2">
                   <Button variant="outline" size="sm" onClick={prevImage}>
                     <ChevronLeft className="h-4 w-4" />
+                    Previous
                   </Button>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground px-4">
                     Image {currentImageIndex + 1} of{" "}
                     {benchmarkData.results.length}
                   </span>
                   <Button variant="outline" size="sm" onClick={nextImage}>
+                    Next
                     <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={goToRandomImage}
+                    className="whitespace-nowrap"
+                  >
+                    🎲 Random
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentImageIndex(0)}
+                    className="whitespace-nowrap"
+                  >
+                    First
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setCurrentImageIndex(benchmarkData.results.length - 1)
+                    }
+                    className="whitespace-nowrap"
+                  >
+                    Last
                   </Button>
                 </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Subtle Keyboard Hint */}
+          <Card className="border-border">
+            <CardContent className="py-2">
+              <div className="text-xs text-muted-foreground/50 text-center">
+                Use arrow keys or space to navigate
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mini Map Overview */}
+          <Card className="border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center space-x-2">
+                <Globe className="h-5 w-5" />
+                <span>Image Overview</span>
+              </CardTitle>
+              <CardDescription>
+                Click on any point to jump to that image
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <MiniMap />
+            </CardContent>
+          </Card>
+
+          {/* Image Gallery */}
+          {showGallery && (
+            <Card className="border-border">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center space-x-2">
+                  <Grid3X3 className="h-5 w-5" />
+                  <span>Image Gallery</span>
+                </CardTitle>
+                <CardDescription>
+                  Click on any thumbnail to view that image
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 max-h-96 overflow-y-auto">
+                  {benchmarkData.results.map((result, index) => (
+                    <div
+                      key={index}
+                      className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
+                        currentImageIndex === index
+                          ? "border-blue-500 shadow-lg"
+                          : "border-gray-200 hover:border-gray-300"
+                      }`}
+                      onClick={() => setCurrentImageIndex(index)}
+                    >
+                      <img
+                        src={result.imageUrl}
+                        alt={`Image ${index + 1}`}
+                        className="w-full h-16 object-cover relative z-10"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 hover:opacity-100 transition-all duration-200 flex items-center justify-center z-20">
+                        {currentImageIndex === index && (
+                          <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-30">
+                            Current
+                          </div>
+                        )}
+                      </div>
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent text-white text-xs p-2 z-20">
+                        <div className="truncate font-medium">
+                          {result.actualCountry}
+                        </div>
+                        <div className="text-xs opacity-90">
+                          {result.actualYear}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Main Content */}
