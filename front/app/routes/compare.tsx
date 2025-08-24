@@ -277,14 +277,6 @@ const LazyMap = ({
                           {prediction.location.lat.toFixed(4)},{" "}
                           {prediction.location.lng.toFixed(4)}
                         </div>
-                        {prediction.reasoning && (
-                          <div className="bg-blue-50 p-2 rounded text-sm">
-                            <strong>Reasoning:</strong>
-                            <div className="text-xs text-gray-700 italic mt-1">
-                              "{prediction.reasoning}"
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
                   </Popup>
