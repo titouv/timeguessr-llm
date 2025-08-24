@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -8,10 +9,19 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
   Trophy,
   MapPin,
   Calendar,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   ExternalLink,
   BarChart3,
   TrendingUp,
@@ -99,7 +109,109 @@ const leaderboardData = Object.entries(data.summary)
     ...row,
   }));
 
+type SortField =
+  | "averageScore"
+  | "medianScore"
+  | "averageYearDiff"
+  | "averageDistance"
+  | "perfectYears"
+  | "perfectLocations"
+  | "averageGenerationTimeMs"
+  | "totalResults";
+type SortDirection = "asc" | "desc";
+
 export default function LeaderboardPage() {
+  const [sortField, setSortField] = useState<SortField>("averageScore");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
+  // Create sorted leaderboard data
+  const sortedLeaderboardData = [...leaderboardData]
+    .sort((a, b) => {
+      let aValue: number;
+      let bValue: number;
+
+      switch (sortField) {
+        case "averageScore":
+          aValue = a.averageScore;
+          bValue = b.averageScore;
+          break;
+        case "medianScore":
+          aValue = a.medianScore;
+          bValue = b.medianScore;
+          break;
+        case "averageYearDiff":
+          aValue = a.averageYearDiff;
+          bValue = b.averageYearDiff;
+          break;
+        case "averageDistance":
+          aValue = a.averageDistance;
+          bValue = b.averageDistance;
+          break;
+        case "perfectYears":
+          aValue = a.perfectYears;
+          bValue = b.perfectYears;
+          break;
+        case "perfectLocations":
+          aValue = a.perfectLocations;
+          bValue = b.perfectLocations;
+          break;
+        case "averageGenerationTimeMs":
+          aValue = a.averageGenerationTimeMs;
+          bValue = b.averageGenerationTimeMs;
+          break;
+        case "totalResults":
+          aValue = a.totalResults;
+          bValue = b.totalResults;
+          break;
+        default:
+          aValue = a.averageScore;
+          bValue = b.averageScore;
+      }
+
+      if (sortDirection === "asc") {
+        return aValue - bValue;
+      } else {
+        return bValue - aValue;
+      }
+    })
+    .map((row, idx) => ({
+      ...row,
+      rank: idx + 1,
+    }));
+
+  const handleSortChange = (field: SortField) => {
+    if (sortField === field) {
+      // Toggle direction if same field
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      // New field, default to descending for scores, ascending for errors/distances
+      setSortField(field);
+      if (
+        field === "averageYearDiff" ||
+        field === "averageDistance" ||
+        field === "averageGenerationTimeMs"
+      ) {
+        setSortDirection("asc"); // Lower is better for these metrics
+      } else {
+        setSortDirection("desc"); // Higher is better for other metrics
+      }
+    }
+  };
+
+  const getSortLabel = (field: SortField) => {
+    const labels = {
+      averageScore: "Average Score",
+      medianScore: "Median Score",
+      averageYearDiff: "Avg Year Diff",
+      averageDistance: "Avg Distance",
+      perfectYears: "Perfect Years",
+      perfectLocations: "Perfect Locations",
+      averageGenerationTimeMs: "Avg Gen Time",
+      totalResults: "Total Results",
+    };
+    return labels[field];
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Leaderboard" />
@@ -125,7 +237,7 @@ export default function LeaderboardPage() {
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
               <div className="text-2xl font-bold text-primary mb-1">
-                {leaderboardData.length}
+                {sortedLeaderboardData.length}
               </div>
               <div className="text-sm text-muted-foreground">
                 Models Evaluated
@@ -136,7 +248,7 @@ export default function LeaderboardPage() {
             <CardContent className="pt-6 text-center">
               <div className="text-2xl font-bold text-primary mb-1">
                 {Math.max(
-                  ...leaderboardData.map((m) => m.locationAccuracy)
+                  ...sortedLeaderboardData.map((m) => m.locationAccuracy)
                 ).toFixed(1)}
                 %
               </div>
@@ -148,7 +260,7 @@ export default function LeaderboardPage() {
           <Card className="border-border">
             <CardContent className="pt-6 text-center">
               <div className="text-2xl font-bold text-primary mb-1">
-                {Math.min(...leaderboardData.map((m) => m.yearMAE)).toFixed(1)}
+                {Math.min(...sortedLeaderboardData.map((m) => m.yearMAE)).toFixed(1)}
               </div>
               <div className="text-sm text-muted-foreground">Best Year MAE</div>
             </CardContent>
@@ -157,7 +269,7 @@ export default function LeaderboardPage() {
             <CardContent className="pt-6 text-center">
               <div className="text-2xl font-bold text-primary mb-1">
                 {Math.max(
-                  ...leaderboardData.map((m) => m.decadeAccuracy)
+                  ...sortedLeaderboardData.map((m) => m.decadeAccuracy)
                 ).toFixed(1)}
                 %
               </div>
@@ -221,13 +333,64 @@ export default function LeaderboardPage() {
               <div>
                 <CardTitle className="text-xl">Model Rankings</CardTitle>
                 <CardDescription>
-                  Sorted by overall performance score
+                  Sorted by {getSortLabel(sortField)} (
+                  {sortDirection === "desc" ? "highest first" : "lowest first"})
                 </CardDescription>
               </div>
-              <Button variant="outline" size="sm">
-                <ArrowUpDown className="h-4 w-4 mr-2" />
-                Sort Options
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    {sortDirection === "desc" ? (
+                      <ArrowDown className="h-4 w-4 mr-2" />
+                    ) : (
+                      <ArrowUp className="h-4 w-4 mr-2" />
+                    )}
+                    {getSortLabel(sortField)}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("averageScore")}
+                  >
+                    Average Score
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("medianScore")}
+                  >
+                    Median Score
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("averageYearDiff")}
+                  >
+                    Avg Year Difference
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("averageDistance")}
+                  >
+                    Avg Distance (km)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("perfectYears")}
+                  >
+                    Perfect Years
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("perfectLocations")}
+                  >
+                    Perfect Locations
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("averageGenerationTimeMs")}
+                  >
+                    Avg Gen Time
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleSortChange("totalResults")}
+                  >
+                    Total Results
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </CardHeader>
           <CardContent>
@@ -268,7 +431,7 @@ export default function LeaderboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leaderboardData.map((model) => (
+                  {sortedLeaderboardData.map((model) => (
                     <tr
                       key={model.rank}
                       className="border-b border-border/50 hover:bg-muted/30 transition-colors"
@@ -367,7 +530,7 @@ export default function LeaderboardPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart
-                    data={leaderboardData.slice(0, 10)}
+                    data={sortedLeaderboardData.slice(0, 10)}
                     layout="horizontal"
                   >
                     <CartesianGrid strokeDasharray="3 3" />
@@ -402,7 +565,7 @@ export default function LeaderboardPage() {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <ScatterChart data={leaderboardData}>
+                  <ScatterChart data={sortedLeaderboardData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
                       dataKey="locationAccuracy"
@@ -453,7 +616,7 @@ export default function LeaderboardPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <ScatterChart
-                    data={leaderboardData.map((m) => ({
+                    data={sortedLeaderboardData.map((m) => ({
                       ...m,
                       generationTimeSeconds: m.averageGenerationTimeMs / 1000,
                     }))}
@@ -507,7 +670,7 @@ export default function LeaderboardPage() {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={leaderboardData.slice(0, 8)}>
+                  <BarChart data={sortedLeaderboardData.slice(0, 8)}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
                       dataKey="model"
@@ -554,7 +717,7 @@ export default function LeaderboardPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={400}>
                   <RadarChart
-                    data={leaderboardData.slice(0, 5).map((model) => ({
+                    data={sortedLeaderboardData.slice(0, 5).map((model) => ({
                       model: model.model,
                       Score: (model.averageScore / 100) * 100,
                       "Location Accuracy": model.locationAccuracy,
@@ -620,7 +783,7 @@ export default function LeaderboardPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart
-                    data={leaderboardData.slice(0, 6)}
+                    data={sortedLeaderboardData.slice(0, 6)}
                     layout="horizontal"
                   >
                     <CartesianGrid strokeDasharray="3 3" />
@@ -656,7 +819,7 @@ export default function LeaderboardPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart
-                    data={leaderboardData.map((m) => ({
+                    data={sortedLeaderboardData.map((m) => ({
                       model: m.model,
                       generationTime: m.averageGenerationTimeMs / 1000,
                       score: m.averageScore,
