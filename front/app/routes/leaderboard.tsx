@@ -534,38 +534,59 @@ export default function LeaderboardPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            {/* Score Distribution */}
+            {/* Top Models Average (Descending) */}
             <Card className="border-border">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <Target className="h-5 w-5 text-primary" />
-                  <span>Score Distribution</span>
+                  <span>Top Models Average (Descending)</span>
                 </CardTitle>
                 <CardDescription>
-                  Average performance scores across all models
+                  Average score of top models by rank (higher to lower)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart
-                    data={sortedLeaderboardData.slice(0, 10)}
-                    layout="horizontal"
-                  >
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" domain={[0, 100]} />
-                    <YAxis dataKey="model" type="category" width={80} />
-                    <Tooltip
-                      formatter={(value: number) => [
-                        `${value.toFixed(1)}`,
-                        "Average Score",
-                      ]}
-                    />
-                    <Bar
-                      dataKey="averageScore"
-                      fill="#3b82f6"
-                      radius={[0, 4, 4, 0]}
-                    />
-                  </BarChart>
+                  {(() => {
+                    // Always compute top by average score to ensure decreasing order
+                    const top = leaderboardData.slice(0, 8).map((m) => ({
+                      model: m.model,
+                      averageScore: m.averageScore,
+                    }));
+                    return (
+                      <BarChart data={top} margin={{ top: 10, right: 10, bottom: 10, left: 60 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="model"
+                          angle={-45}
+                          textAnchor="end"
+                          height={80}
+                          interval={0}
+                        />
+                        <YAxis
+                          domain={[5000, 10000]}
+                          label={{
+                            value: "Points",
+                            angle: -90,
+                            position: "left",
+                            offset: 10,
+                          }}
+                        />
+                        <Tooltip
+                          formatter={(value: number) => [
+                            `${value.toFixed(1)}`,
+                            "Average Score",
+                          ]}
+                        />
+                        <Bar
+                          dataKey="averageScore"
+                          name="Average Score"
+                          fill="#ef4444"
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    );
+                  })()}
                 </ResponsiveContainer>
               </CardContent>
             </Card>
