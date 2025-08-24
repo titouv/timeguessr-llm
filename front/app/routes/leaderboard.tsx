@@ -13,9 +13,35 @@ import {
   Calendar,
   ArrowUpDown,
   ExternalLink,
+  BarChart3,
+  TrendingUp,
+  Clock,
+  Target,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Link } from "react-router";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  ScatterChart,
+  Scatter,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+} from "recharts";
 
 import rawData from "../../../benchmark-results.json";
 
@@ -315,6 +341,359 @@ export default function LeaderboardPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Performance Analysis Charts */}
+        <div className="mt-12">
+          <div className="flex items-center space-x-2 mb-8">
+            <BarChart3 className="h-6 w-6 text-primary" />
+            <h2 className="text-3xl font-bold text-foreground">
+              Performance Analysis
+            </h2>
+            <Badge variant="secondary">Data Visualization</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            {/* Score Distribution */}
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <span>Score Distribution</span>
+                </CardTitle>
+                <CardDescription>
+                  Average performance scores across all models
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart
+                    data={leaderboardData.slice(0, 10)}
+                    layout="horizontal"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" domain={[0, 100]} />
+                    <YAxis dataKey="model" type="category" width={80} />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `${value.toFixed(1)}`,
+                        "Average Score",
+                      ]}
+                    />
+                    <Bar
+                      dataKey="averageScore"
+                      fill="#3b82f6"
+                      radius={[0, 4, 4, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Accuracy Trade-offs */}
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  <span>Location vs Year Accuracy</span>
+                </CardTitle>
+                <CardDescription>
+                  Trade-offs between geographic and temporal prediction accuracy
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <ScatterChart data={leaderboardData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="locationAccuracy"
+                      type="number"
+                      domain={[0, 100]}
+                      label={{
+                        value: "Location Accuracy (%)",
+                        position: "insideBottom",
+                        offset: -5,
+                      }}
+                    />
+                    <YAxis
+                      dataKey="decadeAccuracy"
+                      type="number"
+                      domain={[0, 100]}
+                      label={{
+                        value: "Decade Accuracy (%)",
+                        angle: -90,
+                        position: "insideLeft",
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `${value.toFixed(1)}%`,
+                        "Accuracy",
+                      ]}
+                      labelFormatter={(value, payload) =>
+                        payload[0]?.payload?.model || ""
+                      }
+                    />
+                    <Scatter dataKey="decadeAccuracy" fill="#10b981" />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Performance vs Efficiency */}
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span>Accuracy vs Speed</span>
+                </CardTitle>
+                <CardDescription>
+                  Trade-off between model accuracy and generation time
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <ScatterChart
+                    data={leaderboardData.map((m) => ({
+                      ...m,
+                      generationTimeSeconds: m.averageGenerationTimeMs / 1000,
+                    }))}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="generationTimeSeconds"
+                      type="number"
+                      domain={["dataMin - 1", "dataMax + 1"]}
+                      label={{
+                        value: "Generation Time (seconds)",
+                        position: "insideBottom",
+                        offset: -5,
+                      }}
+                    />
+                    <YAxis
+                      dataKey="averageScore"
+                      type="number"
+                      domain={[0, 100]}
+                      label={{
+                        value: "Average Score",
+                        angle: -90,
+                        position: "insideLeft",
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `${value.toFixed(2)}`,
+                        "Score/Time",
+                      ]}
+                      labelFormatter={(value, payload) =>
+                        payload[0]?.payload?.model || ""
+                      }
+                    />
+                    <Scatter dataKey="averageScore" fill="#f59e0b" />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Year Error Distribution */}
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Calendar className="h-5 w-5 text-primary" />
+                  <span>Year Prediction Errors</span>
+                </CardTitle>
+                <CardDescription>
+                  Distribution of year prediction accuracy across models
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={leaderboardData.slice(0, 8)}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="model"
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                    />
+                    <YAxis
+                      label={{
+                        value: "Year Difference",
+                        angle: -90,
+                        position: "insideLeft",
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `${value.toFixed(1)} years`,
+                        "Average Year Difference",
+                      ]}
+                    />
+                    <Bar
+                      dataKey="averageYearDiff"
+                      fill="#ef4444"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Multi-Metric Comparison for Top 5 Models */}
+          <div className="mb-8">
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <span>Multi-Metric Comparison (Top 5 Models)</span>
+                </CardTitle>
+                <CardDescription>
+                  Comprehensive performance analysis across all key metrics
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={400}>
+                  <RadarChart
+                    data={leaderboardData.slice(0, 5).map((model) => ({
+                      model: model.model,
+                      Score: (model.averageScore / 100) * 100,
+                      "Location Accuracy": model.locationAccuracy,
+                      "Decade Accuracy": model.decadeAccuracy,
+                      "Year Precision": Math.max(
+                        0,
+                        100 - (model.averageYearDiff / 20) * 100
+                      ),
+                      "Perfect Locations":
+                        (model.perfectLocations / model.totalResults) * 100,
+                      "Perfect Years":
+                        (model.perfectYears / model.totalResults) * 100,
+                    }))}
+                  >
+                    <PolarGrid />
+                    <PolarAngleAxis dataKey="model" />
+                    <PolarRadiusAxis domain={[0, 100]} />
+                    <Radar
+                      name="Score"
+                      dataKey="Score"
+                      stroke="#3b82f6"
+                      fill="#3b82f6"
+                      fillOpacity={0.1}
+                    />
+                    <Radar
+                      name="Location Accuracy"
+                      dataKey="Location Accuracy"
+                      stroke="#10b981"
+                      fill="#10b981"
+                      fillOpacity={0.1}
+                    />
+                    <Radar
+                      name="Decade Accuracy"
+                      dataKey="Decade Accuracy"
+                      stroke="#f59e0b"
+                      fill="#f59e0b"
+                      fillOpacity={0.1}
+                    />
+                    <Radar
+                      name="Year Precision"
+                      dataKey="Year Precision"
+                      stroke="#ef4444"
+                      fill="#ef4444"
+                      fillOpacity={0.1}
+                    />
+                    <Legend />
+                    <Tooltip />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Success Rate Comparison */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle>Perfect Predictions</CardTitle>
+                <CardDescription>
+                  Comparison of perfect location and year predictions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart
+                    data={leaderboardData.slice(0, 6)}
+                    layout="horizontal"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" domain={[0, "dataMax + 10"]} />
+                    <YAxis dataKey="model" type="category" width={80} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar
+                      dataKey="perfectYears"
+                      stackId="a"
+                      fill="#10b981"
+                      name="Perfect Years"
+                    />
+                    <Bar
+                      dataKey="perfectLocations"
+                      stackId="a"
+                      fill="#3b82f6"
+                      name="Perfect Locations"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Model Efficiency Overview */}
+            <Card className="border-border">
+              <CardHeader>
+                <CardTitle>Generation Time Analysis</CardTitle>
+                <CardDescription>
+                  Average processing time across different models
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart
+                    data={leaderboardData.map((m) => ({
+                      model: m.model,
+                      generationTime: m.averageGenerationTimeMs / 1000,
+                      score: m.averageScore,
+                    }))}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="model"
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                    />
+                    <YAxis
+                      label={{
+                        value: "Time (seconds)",
+                        angle: -90,
+                        position: "insideLeft",
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `${value.toFixed(2)}s`,
+                        "Generation Time",
+                      ]}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="generationTime"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
 
         {/* Performance Analysis */}
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
