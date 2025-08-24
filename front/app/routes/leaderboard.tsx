@@ -546,17 +546,30 @@ export default function LeaderboardPage() {
                   <span>Top Models Average (Descending)</span>
                 </CardTitle>
                 <CardDescription>
-                  Average score of top models by rank (higher to lower)
+                  Average location and year scores of top models (stacked)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   {(() => {
-                    // Always compute top by average score to ensure decreasing order
-                    const top = leaderboardData.slice(0, 8).map((m) => ({
-                      model: m.model,
-                      averageScore: m.averageScore,
-                    }));
+                    // Get the original benchmark data to access location and year scores
+                    const top = Object.entries(data.summary)
+                      .map(([model, s]) => {
+                        const [organization, modelNameRest] = model.split(
+                          "/",
+                          2
+                        );
+                        const modelName = modelNameRest || organization;
+                        return {
+                          model: modelName,
+                          averageScore: s.averageScore,
+                          averageLocationScore: s.averageLocationScore,
+                          averageYearScore: s.averageYearScore,
+                        };
+                      })
+                      .sort((a, b) => b.averageScore - a.averageScore)
+                      .slice(0, 8);
+
                     return (
                       <BarChart
                         data={top}
@@ -571,7 +584,7 @@ export default function LeaderboardPage() {
                           interval={0}
                         />
                         <YAxis
-                          domain={[5000, 10000]}
+                          domain={[0, 10000]}
                           label={{
                             value: "Points",
                             angle: -90,
@@ -580,15 +593,66 @@ export default function LeaderboardPage() {
                           }}
                         />
                         <Tooltip
-                          formatter={(value: number) => [
-                            `${value.toFixed(1)}`,
-                            "Average Score",
-                          ]}
+                          content={({ active, payload, label }) => {
+                            if (active && payload && payload.length > 0) {
+                              const data = payload[0].payload;
+                              const locationScore =
+                                data.averageLocationScore || 0;
+                              const yearScore = data.averageYearScore || 0;
+                              const totalScore = locationScore + yearScore;
+
+                              return (
+                                <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-3">
+                                  <p className="font-semibold text-gray-900 mb-2">
+                                    {label}
+                                  </p>
+                                  <div className="space-y-1 text-sm">
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-blue-600">
+                                        Location:
+                                      </span>
+                                      <span className="font-medium">
+                                        {locationScore.toFixed(1)}
+                                      </span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                      <span className="text-green-600">
+                                        Year:
+                                      </span>
+                                      <span className="font-medium">
+                                        {yearScore.toFixed(1)}
+                                      </span>
+                                    </div>
+                                    <div className="border-t border-gray-200 pt-1 mt-2">
+                                      <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-gray-900">
+                                          Total:
+                                        </span>
+                                        <span className="font-bold text-gray-900">
+                                          {totalScore.toFixed(1)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend />
+                        <Bar
+                          dataKey="averageLocationScore"
+                          name="Location Score"
+                          stackId="score"
+                          fill="#3b82f6"
+                          radius={[0, 0, 0, 0]}
                         />
                         <Bar
-                          dataKey="averageScore"
-                          name="Average Score"
-                          fill="#ef4444"
+                          dataKey="averageYearScore"
+                          name="Year Score"
+                          stackId="score"
+                          fill="#10b981"
                           radius={[4, 4, 0, 0]}
                         />
                       </BarChart>
