@@ -52,6 +52,13 @@ interface GroundTruth {
   model?: string;
 }
 
+interface DebugExifData {
+  allFields: Record<string, any>;
+  gpsFields: Record<string, any>;
+  dateFields: Record<string, any>;
+  cameraFields: Record<string, any>;
+}
+
 interface PredictionResult {
   year: number;
   location: {
@@ -71,55 +78,232 @@ interface PredictionResult {
 }
 
 // Utility functions for EXIF extraction and accuracy calculation
-const extractExifData = async (file: File): Promise<GroundTruth | null> => {
+const extractExifData = async (
+  file: File
+): Promise<{ groundTruth: GroundTruth | null; debug: DebugExifData }> => {
   try {
-    const exifData = await exifr.parse(file, {
-      pick: [
-        "DateTimeOriginal",
-        "GPSLatitude",
-        "GPSLongitude",
-        "Make",
-        "Model",
-      ],
-    });
+    console.log("Attempting to extract EXIF data from file:", file.name);
 
-    if (!exifData) return null;
+    const exifData = await exifr.parse(file, true);
+
+    console.log("Full EXIF data:", exifData);
+
+    // Initialize debug data
+    const debug: DebugExifData = {
+      allFields: exifData || {},
+      gpsFields: {},
+      dateFields: {},
+      cameraFields: {},
+    };
+
+    // Categorize fields for debugging
+    if (exifData) {
+      Object.keys(exifData).forEach((key) => {
+        const lowerKey = key.toLowerCase();
+        if (
+          lowerKey.includes("gps") ||
+          lowerKey.includes("latitude") ||
+          lowerKey.includes("longitude")
+        ) {
+          debug.gpsFields[key] = exifData[key];
+        } else if (lowerKey.includes("date") || lowerKey.includes("time")) {
+          debug.dateFields[key] = exifData[key];
+        } else if (
+          lowerKey.includes("make") ||
+          lowerKey.includes("model") ||
+          lowerKey.includes("camera")
+        ) {
+          debug.cameraFields[key] = exifData[key];
+        }
+      });
+    }
+
+    console.log("GPS-related fields found:", Object.keys(debug.gpsFields));
+    console.log("Date-related fields found:", Object.keys(debug.dateFields));
+    console.log(
+      "Camera-related fields found:",
+      Object.keys(debug.cameraFields)
+    );
+
+    if (!exifData) {
+      console.log("No EXIF data found");
+      return { groundTruth: null, debug };
+    }
 
     const groundTruth: GroundTruth = {};
 
     // Extract date and convert to year
     if (exifData.DateTimeOriginal) {
+      console.log("Found DateTimeOriginal:", exifData.DateTimeOriginal);
       groundTruth.dateTime = new Date(exifData.DateTimeOriginal);
       const year = groundTruth.dateTime.getFullYear();
       if (!isNaN(year)) {
         groundTruth.year = year;
+        console.log("Extracted year:", year);
       }
     }
 
-    // Extract GPS coordinates
-    if (
-      exifData.GPSLatitude !== undefined &&
-      exifData.GPSLongitude !== undefined
-    ) {
-      const lat = Number(exifData.GPSLatitude);
-      const lng = Number(exifData.GPSLongitude);
+    // Extract GPS coordinates - try multiple possible field names
+    const possibleLatFields = ["latitude", "GPSLatitude", "Latitude"];
+    const possibleLngFields = ["longitude", "GPSLongitude", "Longitude"];
+    const possibleLatRefFields = ["GPSLatitudeRef", "latitudeRef"];
+    const possibleLngRefFields = ["GPSLongitudeRef", "longitudeRef"];
 
-      if (!isNaN(lat) && !isNaN(lng)) {
+    let lat: number | null = null;
+    let lng: number | null = null;
+    let latRef: string | null = null;
+    let lngRef: string | null = null;
+
+    // Find latitude - prioritize already converted decimal values
+    for (const field of possibleLatFields) {
+      if (exifData[field] !== undefined) {
+        console.log(`Found latitude in field '${field}':`, exifData[field]);
+        const value = exifData[field];
+
+        // If it's already a decimal number, use it directly
+        if (typeof value === "number") {
+          lat = value;
+          console.log(`Using decimal latitude: ${lat}`);
+          break;
+        }
+        // If it's an array (DMS format), convert it
+        else if (Array.isArray(value)) {
+          lat = value[0] + value[1] / 60 + value[2] / 3600;
+          console.log(`Converted DMS latitude: ${lat}`);
+          break;
+        }
+        // Try to convert to number
+        else {
+          lat = Number(value);
+          if (!isNaN(lat)) {
+            console.log(`Converted latitude: ${lat}`);
+            break;
+          }
+        }
+      }
+    }
+
+    // Find longitude - prioritize already converted decimal values
+    for (const field of possibleLngFields) {
+      if (exifData[field] !== undefined) {
+        console.log(`Found longitude in field '${field}':`, exifData[field]);
+        const value = exifData[field];
+
+        // If it's already a decimal number, use it directly
+        if (typeof value === "number") {
+          lng = value;
+          console.log(`Using decimal longitude: ${lng}`);
+          break;
+        }
+        // If it's an array (DMS format), convert it
+        else if (Array.isArray(value)) {
+          lng = value[0] + value[1] / 60 + value[2] / 3600;
+          console.log(`Converted DMS longitude: ${lng}`);
+          break;
+        }
+        // Try to convert to number
+        else {
+          lng = Number(value);
+          if (!isNaN(lng)) {
+            console.log(`Converted longitude: ${lng}`);
+            break;
+          }
+        }
+      }
+    }
+
+    // Find reference directions
+    for (const field of possibleLatRefFields) {
+      if (exifData[field] !== undefined) {
+        console.log(`Found latitude ref in field '${field}':`, exifData[field]);
+        latRef = exifData[field];
+        break;
+      }
+    }
+
+    for (const field of possibleLngRefFields) {
+      if (exifData[field] !== undefined) {
+        console.log(
+          `Found longitude ref in field '${field}':`,
+          exifData[field]
+        );
+        lngRef = exifData[field];
+        break;
+      }
+    }
+
+    if (lat !== null && lng !== null) {
+      // Handle array format (degrees, minutes, seconds)
+      if (Array.isArray(lat)) {
+        console.log("GPS latitude is array, converting...");
+        lat = lat[0] + lat[1] / 60 + lat[2] / 3600;
+        console.log("Converted latitude:", lat);
+      }
+
+      if (Array.isArray(lng)) {
+        console.log("GPS longitude is array, converting...");
+        lng = lng[0] + lng[1] / 60 + lng[2] / 3600;
+        console.log("Converted longitude:", lng);
+      }
+
+      // Apply reference directions - but be careful with already converted values
+      // Only apply if we didn't use the already converted decimal values
+      const usedDecimalFields =
+        exifData["latitude"] !== undefined &&
+        exifData["longitude"] !== undefined;
+
+      if (!usedDecimalFields) {
+        if (latRef === "S" && lat > 0) {
+          lat = -lat;
+          console.log("Applied South reference, lat:", lat);
+        }
+        if (lngRef === "W" && lng > 0) {
+          lng = -lng;
+          console.log("Applied West reference, lng:", lng);
+        }
+      } else {
+        console.log(
+          "Skipped reference direction application (decimal fields already include direction)"
+        );
+      }
+
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
         groundTruth.location = {
           lat: lat,
           lng: lng,
         };
+        console.log("Final extracted location:", groundTruth.location);
+      } else {
+        console.log("GPS coordinates were not valid:", lat, lng);
       }
+    } else {
+      console.log("No GPS coordinates found in EXIF data");
     }
 
     // Extract camera info
-    if (exifData.Make) groundTruth.make = exifData.Make;
-    if (exifData.Model) groundTruth.model = exifData.Model;
+    if (exifData.Make) {
+      groundTruth.make = exifData.Make;
+      console.log("Extracted camera make:", exifData.Make);
+    }
+    if (exifData.Model) {
+      groundTruth.model = exifData.Model;
+      console.log("Extracted camera model:", exifData.Model);
+    }
 
-    return Object.keys(groundTruth).length > 0 ? groundTruth : null;
+    const result = Object.keys(groundTruth).length > 0 ? groundTruth : null;
+    console.log("Final ground truth result:", result);
+    return { groundTruth: result, debug };
   } catch (error) {
-    console.warn("Failed to extract EXIF data:", error);
-    return null;
+    console.error("Failed to extract EXIF data:", error);
+    return {
+      groundTruth: null,
+      debug: {
+        allFields: {},
+        gpsFields: {},
+        dateFields: {},
+        cameraFields: {},
+      },
+    };
   }
 };
 
@@ -194,6 +378,9 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
   const [L, setL] = useState<any>(null);
 
   useEffect(() => {
+    console.log("LazyMap received prediction:", prediction);
+    console.log("Ground truth location:", prediction.groundTruth?.location);
+
     // Dynamic import to avoid SSR issues
     Promise.all([import("react-leaflet"), import("leaflet")]).then(
       ([reactLeaflet, leaflet]) => {
@@ -405,6 +592,8 @@ export default function UploadPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [groundTruth, setGroundTruth] = useState<GroundTruth | null>(null);
+  const [debugExif, setDebugExif] = useState<DebugExifData | null>(null);
+  const [showDebug, setShowDebug] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -420,11 +609,15 @@ export default function UploadPage() {
 
       // Extract EXIF metadata
       try {
-        const exifData = await extractExifData(file);
-        setGroundTruth(exifData);
+        const result = await extractExifData(file);
+        console.log("EXIF data extracted:", result.groundTruth);
+        console.log("Debug data:", result.debug);
+        setGroundTruth(result.groundTruth);
+        setDebugExif(result.debug);
       } catch (error) {
-        console.warn("Failed to extract EXIF data:", error);
+        console.error("Failed to extract EXIF data:", error);
         setGroundTruth(null);
+        setDebugExif(null);
       }
     } else {
       setError("Please select a valid image file");
@@ -479,11 +672,18 @@ export default function UploadPage() {
       let enhancedPrediction: PredictionResult = { ...aiPrediction };
 
       if (groundTruth) {
+        console.log("Adding ground truth to prediction:", groundTruth);
         enhancedPrediction.groundTruth = groundTruth;
         enhancedPrediction.accuracy = calculateAccuracy(
           enhancedPrediction,
           groundTruth
         );
+        console.log(
+          "Enhanced prediction with ground truth:",
+          enhancedPrediction
+        );
+      } else {
+        console.log("No ground truth available to add");
       }
 
       setPrediction(enhancedPrediction);
@@ -590,55 +790,85 @@ export default function UploadPage() {
                 />
 
                 {/* Metadata Info */}
-                {groundTruth && (
-                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="text-sm font-medium text-blue-800 mb-2">
-                      📷 Metadata Found
+                <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  {groundTruth ? (
+                    <>
+                      <div className="text-sm font-medium text-blue-800 mb-2">
+                        📷 Metadata Found
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                        {groundTruth.year && (
+                          <div>
+                            <span className="text-blue-600">Year:</span>{" "}
+                            <span className="font-medium">
+                              {groundTruth.year}
+                            </span>
+                          </div>
+                        )}
+                        {groundTruth.location && (
+                          <div>
+                            <span className="text-blue-600">GPS:</span>{" "}
+                            <span className="font-mono text-xs">
+                              {typeof groundTruth.location.lat === "number"
+                                ? groundTruth.location.lat.toFixed(4)
+                                : groundTruth.location.lat}
+                              ,{" "}
+                              {typeof groundTruth.location.lng === "number"
+                                ? groundTruth.location.lng.toFixed(4)
+                                : groundTruth.location.lng}
+                            </span>
+                          </div>
+                        )}
+                        {groundTruth.dateTime && (
+                          <div>
+                            <span className="text-blue-600">Date:</span>{" "}
+                            <span className="font-medium">
+                              {groundTruth.dateTime.toLocaleDateString()}
+                            </span>
+                          </div>
+                        )}
+                        {(groundTruth.make || groundTruth.model) && (
+                          <div>
+                            <span className="text-blue-600">Camera:</span>{" "}
+                            <span className="font-medium">
+                              {[groundTruth.make, groundTruth.model]
+                                .filter(Boolean)
+                                .join(" ")}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {!groundTruth.location && (
+                        <div className="mt-2 text-xs text-orange-600 bg-orange-50 p-2 rounded">
+                          ⚠️ No GPS data found. Map will only show AI
+                          prediction.
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="text-sm text-gray-600">
+                      📷 No metadata found in image
+                      <div className="mt-1 text-xs text-gray-500">
+                        Upload an image with EXIF data to see ground truth
+                        comparison on the map
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                      {groundTruth.year && (
-                        <div>
-                          <span className="text-blue-600">Year:</span>{" "}
-                          <span className="font-medium">
-                            {groundTruth.year}
-                          </span>
-                        </div>
-                      )}
-                      {groundTruth.location && (
-                        <div>
-                          <span className="text-blue-600">GPS:</span>{" "}
-                          <span className="font-mono text-xs">
-                            {typeof groundTruth.location.lat === "number"
-                              ? groundTruth.location.lat.toFixed(4)
-                              : groundTruth.location.lat}
-                            ,{" "}
-                            {typeof groundTruth.location.lng === "number"
-                              ? groundTruth.location.lng.toFixed(4)
-                              : groundTruth.location.lng}
-                          </span>
-                        </div>
-                      )}
-                      {groundTruth.dateTime && (
-                        <div>
-                          <span className="text-blue-600">Date:</span>{" "}
-                          <span className="font-medium">
-                            {groundTruth.dateTime.toLocaleDateString()}
-                          </span>
-                        </div>
-                      )}
-                      {(groundTruth.make || groundTruth.model) && (
-                        <div>
-                          <span className="text-blue-600">Camera:</span>{" "}
-                          <span className="font-medium">
-                            {[groundTruth.make, groundTruth.model]
-                              .filter(Boolean)
-                              .join(" ")}
-                          </span>
-                        </div>
-                      )}
+                  )}
+
+                  {/* Debug Toggle */}
+                  {debugExif && (
+                    <div className="mt-3 pt-3 border-t border-blue-200">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowDebug(!showDebug)}
+                        className="w-full"
+                      >
+                        🐛 {showDebug ? "Hide" : "Show"} Full EXIF Debug Data
+                      </Button>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {/* Upload Button */}
                 <Button
@@ -668,6 +898,146 @@ export default function UploadPage() {
                   </Alert>
                 )}
               </CardContent>
+
+              {/* Debug EXIF Data */}
+              {showDebug && debugExif && (
+                <Card className="border-orange-200 bg-orange-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center space-x-2">
+                      <span>🐛</span>
+                      <span>EXIF Debug Data</span>
+                    </CardTitle>
+                    <CardDescription>
+                      Complete EXIF metadata extracted from the image
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* GPS Fields */}
+                    <div>
+                      <h4 className="font-semibold text-orange-800 mb-2">
+                        📍 GPS Fields
+                      </h4>
+                      {Object.keys(debugExif.gpsFields).length > 0 ? (
+                        <div className="bg-white p-3 rounded border space-y-1">
+                          {Object.entries(debugExif.gpsFields).map(
+                            ([key, value]) => (
+                              <div
+                                key={key}
+                                className="flex justify-between text-sm"
+                              >
+                                <span className="font-mono text-orange-700">
+                                  {key}:
+                                </span>
+                                <span className="font-mono text-orange-900">
+                                  {Array.isArray(value)
+                                    ? `[${value.join(", ")}]`
+                                    : String(value)}
+                                </span>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-orange-600 text-sm">
+                          No GPS fields found
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Date Fields */}
+                    <div>
+                      <h4 className="font-semibold text-blue-800 mb-2">
+                        📅 Date/Time Fields
+                      </h4>
+                      {Object.keys(debugExif.dateFields).length > 0 ? (
+                        <div className="bg-white p-3 rounded border space-y-1">
+                          {Object.entries(debugExif.dateFields).map(
+                            ([key, value]) => (
+                              <div
+                                key={key}
+                                className="flex justify-between text-sm"
+                              >
+                                <span className="font-mono text-blue-700">
+                                  {key}:
+                                </span>
+                                <span className="font-mono text-blue-900">
+                                  {value instanceof Date
+                                    ? value.toISOString()
+                                    : String(value)}
+                                </span>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-blue-600 text-sm">
+                          No date fields found
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Camera Fields */}
+                    <div>
+                      <h4 className="font-semibold text-green-800 mb-2">
+                        📷 Camera Fields
+                      </h4>
+                      {Object.keys(debugExif.cameraFields).length > 0 ? (
+                        <div className="bg-white p-3 rounded border space-y-1">
+                          {Object.entries(debugExif.cameraFields).map(
+                            ([key, value]) => (
+                              <div
+                                key={key}
+                                className="flex justify-between text-sm"
+                              >
+                                <span className="font-mono text-green-700">
+                                  {key}:
+                                </span>
+                                <span className="font-mono text-green-900">
+                                  {String(value)}
+                                </span>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-green-600 text-sm">
+                          No camera fields found
+                        </div>
+                      )}
+                    </div>
+
+                    {/* All Fields */}
+                    <div>
+                      <h4 className="font-semibold text-gray-800 mb-2">
+                        📋 All EXIF Fields (
+                        {Object.keys(debugExif.allFields).length})
+                      </h4>
+                      <div className="bg-white p-3 rounded border max-h-96 overflow-y-auto">
+                        <div className="space-y-1 text-xs">
+                          {Object.entries(debugExif.allFields).map(
+                            ([key, value]) => (
+                              <div key={key} className="flex justify-between">
+                                <span className="font-mono text-gray-700">
+                                  {key}:
+                                </span>
+                                <span className="font-mono text-gray-900 max-w-xs truncate">
+                                  {Array.isArray(value)
+                                    ? `[${value.join(", ")}]`
+                                    : value instanceof Date
+                                      ? value.toISOString()
+                                      : typeof value === "object"
+                                        ? JSON.stringify(value)
+                                        : String(value)}
+                                </span>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </Card>
 
             {/* Results Section */}
