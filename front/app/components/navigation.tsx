@@ -18,6 +18,7 @@ export function Navigation({ currentPage }: NavigationProps) {
     { name: "Dataset", href: "/data" },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Compare Models", href: "/compare" },
+    { name: "Upload Image", href: "/upload", main: true },
   ];
 
   return (
@@ -34,19 +35,33 @@ export function Navigation({ currentPage }: NavigationProps) {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item) => (
-              <Link
-                key={item.name}
-                to={item.href}
-                className={
-                  currentPage === item.name
-                    ? "text-foreground font-medium"
-                    : "text-muted-foreground hover:text-foreground transition-colors"
-                }
-              >
-                {item.name}
-              </Link>
-            ))}
+            {navItems.map((item) =>
+              item.main ? (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  className={
+                    currentPage === item.name
+                      ? "text-white font-medium bg-primary/90 px-4 py-2 rounded-md"
+                      : "text-white font-medium bg-primary px-4 py-2 rounded-md"
+                  }
+                >
+                  {item.name}
+                </Link>
+              ) : (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  className={
+                    currentPage === item.name
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground transition-colors"
+                  }
+                >
+                  {item.name}
+                </Link>
+              )
+            )}
           </div>
 
           {/* Mobile menu button */}

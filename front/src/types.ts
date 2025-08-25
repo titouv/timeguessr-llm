@@ -1,6 +1,25 @@
+import type { LanguageModelV2 } from "@ai-sdk/provider";
+import type { LanguageModel } from "ai";
+
 export interface Location {
   lat: number;
   lng: number;
+}
+
+export interface TimeGuessrImage {
+  URL: string;
+  Year: string;
+  Location: Location;
+  Description: string;
+  License?: string;
+  Country: string;
+}
+
+export interface ScrapedData {
+  source: string;
+  fetchedAt: string;
+  arrayLength: number;
+  playArray: TimeGuessrImage[];
 }
 
 export interface LLMPrediction {
@@ -30,30 +49,19 @@ export interface BenchmarkResult {
   >;
 }
 
-export interface ModelSummary {
-  averageScore: number;
-  medianScore: number;
-  averageYearDiff: number;
-  medianYearDiff: number;
-  averageDistance: number;
-  medianDistance: number;
-  perfectYears: number;
-  perfectLocations: number;
-  totalResults: number;
-  averageGenerationTimeMs: number;
-  medianGenerationTimeMs: number;
-  totalGenerationTimeMs: number;
+export interface ModelConfig {
+  name: string;
+  llm: LanguageModelV2;
 }
 
-export interface BenchmarkData {
-  timestamp: string;
-  config: {
-    models: Array<{
-      name: string;
-      llm: any;
-    }>;
-  };
-  totalImages: number;
-  results: BenchmarkResult[];
-  summary: Record<string, ModelSummary>;
+export interface BenchmarkConfig {
+  models: ModelConfig[];
+  maxImages?: number;
+  concurrency?: number;
+  skipErrors?: boolean;
+  outputFile?: string;
+  // Optional deterministic seed for image selection
+  seed?: string;
+  // Optional explicit list of image URLs to run
+  imageUrls?: string[];
 }

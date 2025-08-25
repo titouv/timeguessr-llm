@@ -7,4 +7,6 @@ export default [
   route("/leaderboard", "routes/leaderboard.tsx"),
   route("/compare", "routes/compare.tsx"),
   route("/explore", "routes/explore.tsx"),
+  route("/upload", "routes/upload.tsx"),
+  route("/api/predict", "routes/api.predict.ts"),
 ] satisfies RouteConfig;
