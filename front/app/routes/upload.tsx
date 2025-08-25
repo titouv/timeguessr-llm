@@ -26,8 +26,12 @@ import {
   Brain,
   AlertCircle,
   Globe,
+  CheckCircle,
+  XCircle,
+  Target,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import exifr from "exifr";
 
 // Add Leaflet CSS for the map
 export const links: any = () => [
@@ -36,6 +40,17 @@ export const links: any = () => [
     href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
   },
 ];
+
+interface GroundTruth {
+  year?: number;
+  location?: {
+    lat: number;
+    lng: number;
+  };
+  dateTime?: Date;
+  make?: string;
+  model?: string;
+}
 
 interface PredictionResult {
   year: number;
@@ -46,7 +61,132 @@ interface PredictionResult {
   confidence: number;
   reasoning: string;
   generationTimeMs: number;
+  groundTruth?: GroundTruth;
+  accuracy?: {
+    yearError?: number;
+    yearAccuracy?: "exact" | "within-decade" | "within-century" | "incorrect";
+    locationError?: number; // in kilometers
+    locationAccuracy?: "exact" | "very-close" | "close" | "far" | "very-far";
+  };
 }
+
+// Utility functions for EXIF extraction and accuracy calculation
+const extractExifData = async (file: File): Promise<GroundTruth | null> => {
+  try {
+    const exifData = await exifr.parse(file, {
+      pick: [
+        "DateTimeOriginal",
+        "GPSLatitude",
+        "GPSLongitude",
+        "Make",
+        "Model",
+      ],
+    });
+
+    if (!exifData) return null;
+
+    const groundTruth: GroundTruth = {};
+
+    // Extract date and convert to year
+    if (exifData.DateTimeOriginal) {
+      groundTruth.dateTime = new Date(exifData.DateTimeOriginal);
+      const year = groundTruth.dateTime.getFullYear();
+      if (!isNaN(year)) {
+        groundTruth.year = year;
+      }
+    }
+
+    // Extract GPS coordinates
+    if (
+      exifData.GPSLatitude !== undefined &&
+      exifData.GPSLongitude !== undefined
+    ) {
+      const lat = Number(exifData.GPSLatitude);
+      const lng = Number(exifData.GPSLongitude);
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        groundTruth.location = {
+          lat: lat,
+          lng: lng,
+        };
+      }
+    }
+
+    // Extract camera info
+    if (exifData.Make) groundTruth.make = exifData.Make;
+    if (exifData.Model) groundTruth.model = exifData.Model;
+
+    return Object.keys(groundTruth).length > 0 ? groundTruth : null;
+  } catch (error) {
+    console.warn("Failed to extract EXIF data:", error);
+    return null;
+  }
+};
+
+const calculateDistance = (
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number => {
+  const R = 6371; // Earth's radius in km
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 100) / 100; // Round to 2 decimal places
+};
+
+const calculateAccuracy = (
+  prediction: PredictionResult,
+  groundTruth: GroundTruth
+) => {
+  const accuracy: PredictionResult["accuracy"] = {};
+
+  // Calculate year accuracy
+  if (groundTruth.year) {
+    accuracy.yearError = Math.abs(prediction.year - groundTruth.year);
+
+    if (accuracy.yearError === 0) {
+      accuracy.yearAccuracy = "exact";
+    } else if (accuracy.yearError <= 10) {
+      accuracy.yearAccuracy = "within-decade";
+    } else if (accuracy.yearError <= 100) {
+      accuracy.yearAccuracy = "within-century";
+    } else {
+      accuracy.yearAccuracy = "incorrect";
+    }
+  }
+
+  // Calculate location accuracy
+  if (groundTruth.location) {
+    accuracy.locationError = calculateDistance(
+      prediction.location.lat,
+      prediction.location.lng,
+      groundTruth.location.lat,
+      groundTruth.location.lng
+    );
+
+    if (accuracy.locationError <= 1) {
+      accuracy.locationAccuracy = "exact";
+    } else if (accuracy.locationError <= 10) {
+      accuracy.locationAccuracy = "very-close";
+    } else if (accuracy.locationError <= 100) {
+      accuracy.locationAccuracy = "close";
+    } else if (accuracy.locationError <= 1000) {
+      accuracy.locationAccuracy = "far";
+    } else {
+      accuracy.locationAccuracy = "very-far";
+    }
+  }
+
+  return accuracy;
+};
 
 // Dynamic import for map components to avoid SSR issues
 const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
@@ -82,9 +222,9 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
     );
   }
 
-  const { MapContainer, TileLayer, Marker, Popup } = mapComponents;
+  const { MapContainer, TileLayer, Marker, Popup, Polyline } = mapComponents;
 
-  // Create custom icon for AI prediction
+  // Create custom icons
   const predictionIcon = new L.Icon({
     iconUrl:
       "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
@@ -97,17 +237,106 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
     popupAnchor: [1, -34],
   });
 
+  const groundTruthIcon = new L.Icon({
+    iconUrl:
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+    iconRetinaUrl:
+      "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+    shadowUrl:
+      "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+  });
+
+  // Calculate map center and zoom based on both points if ground truth exists
+  const getMapCenterAndZoom = () => {
+    if (prediction.groundTruth?.location) {
+      // Center between AI prediction and ground truth
+      const centerLat =
+        (prediction.location.lat + prediction.groundTruth.location.lat) / 2;
+      const centerLng =
+        (prediction.location.lng + prediction.groundTruth.location.lng) / 2;
+
+      // Calculate zoom based on distance
+      const distance = calculateDistance(
+        prediction.location.lat,
+        prediction.location.lng,
+        prediction.groundTruth.location.lat,
+        prediction.groundTruth.location.lng
+      );
+
+      let zoom = 8;
+      if (distance < 1) zoom = 12;
+      else if (distance < 10) zoom = 10;
+      else if (distance < 100) zoom = 8;
+      else if (distance < 1000) zoom = 6;
+      else zoom = 4;
+
+      return { center: [centerLat, centerLng] as [number, number], zoom };
+    } else {
+      return {
+        center: [prediction.location.lat, prediction.location.lng] as [
+          number,
+          number,
+        ],
+        zoom: 8,
+      };
+    }
+  };
+
+  const mapSettings = getMapCenterAndZoom();
+
   return (
     <div className="h-80 w-full rounded-lg overflow-hidden border">
       <MapContainer
-        center={[prediction.location.lat, prediction.location.lng]}
-        zoom={8}
+        center={mapSettings.center}
+        zoom={mapSettings.zoom}
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
+
+        {/* Ground truth marker */}
+        {prediction.groundTruth?.location && (
+          <Marker
+            position={[
+              prediction.groundTruth.location.lat,
+              prediction.groundTruth.location.lng,
+            ]}
+            icon={groundTruthIcon}
+          >
+            <Popup>
+              <div className="max-w-sm">
+                <div className="space-y-2">
+                  <div className="font-semibold text-green-600">
+                    Ground Truth
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 text-sm">
+                    {prediction.groundTruth.year && (
+                      <div>
+                        <strong>Actual Year:</strong>{" "}
+                        {prediction.groundTruth.year}
+                      </div>
+                    )}
+                    <div className="text-xs text-gray-600 mt-2">
+                      Coordinates:{" "}
+                      {typeof prediction.groundTruth.location.lat === "number"
+                        ? prediction.groundTruth.location.lat.toFixed(4)
+                        : prediction.groundTruth.location.lat}
+                      ,{" "}
+                      {typeof prediction.groundTruth.location.lng === "number"
+                        ? prediction.groundTruth.location.lng.toFixed(4)
+                        : prediction.groundTruth.location.lng}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        )}
 
         {/* AI Prediction marker */}
         <Marker
@@ -127,14 +356,44 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
                     {Math.round(prediction.confidence * 100)}%
                   </div>
                   <div className="text-xs text-gray-600 mt-2">
-                    Coordinates: {prediction.location.lat.toFixed(4)},{" "}
-                    {prediction.location.lng.toFixed(4)}
+                    Coordinates:{" "}
+                    {typeof prediction.location.lat === "number"
+                      ? prediction.location.lat.toFixed(4)
+                      : prediction.location.lat}
+                    ,{" "}
+                    {typeof prediction.location.lng === "number"
+                      ? prediction.location.lng.toFixed(4)
+                      : prediction.location.lng}
                   </div>
                 </div>
               </div>
             </div>
           </Popup>
         </Marker>
+
+        {/* Connection line between prediction and ground truth */}
+        {prediction.groundTruth?.location && (
+          <Polyline
+            positions={[
+              [
+                prediction.groundTruth.location.lat,
+                prediction.groundTruth.location.lng,
+              ],
+              [prediction.location.lat, prediction.location.lng],
+            ]}
+            color={
+              prediction.accuracy?.locationAccuracy === "exact" ||
+              prediction.accuracy?.locationAccuracy === "very-close"
+                ? "#10b981"
+                : prediction.accuracy?.locationAccuracy === "close"
+                  ? "#f59e0b"
+                  : "#ef4444"
+            }
+            weight={3}
+            opacity={0.8}
+            dashArray="5, 5"
+          />
+        )}
       </MapContainer>
     </div>
   );
@@ -145,10 +404,11 @@ export default function UploadPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  const [groundTruth, setGroundTruth] = useState<GroundTruth | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = (file: File) => {
+  const handleFileSelect = async (file: File) => {
     if (file && file.type.startsWith("image/")) {
       setSelectedFile(file);
       setPrediction(null);
@@ -157,8 +417,18 @@ export default function UploadPage() {
       // Create preview URL
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
+
+      // Extract EXIF metadata
+      try {
+        const exifData = await extractExifData(file);
+        setGroundTruth(exifData);
+      } catch (error) {
+        console.warn("Failed to extract EXIF data:", error);
+        setGroundTruth(null);
+      }
     } else {
       setError("Please select a valid image file");
+      setGroundTruth(null);
     }
   };
 
@@ -203,8 +473,20 @@ export default function UploadPage() {
         throw new Error(`Upload failed: ${response.statusText}`);
       }
 
-      const result = await response.json();
-      setPrediction(result);
+      const aiPrediction = await response.json();
+
+      // Add ground truth and accuracy if available
+      let enhancedPrediction: PredictionResult = { ...aiPrediction };
+
+      if (groundTruth) {
+        enhancedPrediction.groundTruth = groundTruth;
+        enhancedPrediction.accuracy = calculateAccuracy(
+          enhancedPrediction,
+          groundTruth
+        );
+      }
+
+      setPrediction(enhancedPrediction);
     } catch (err) {
       setError(
         err instanceof Error
@@ -307,6 +589,57 @@ export default function UploadPage() {
                   className="hidden"
                 />
 
+                {/* Metadata Info */}
+                {groundTruth && (
+                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="text-sm font-medium text-blue-800 mb-2">
+                      📷 Metadata Found
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                      {groundTruth.year && (
+                        <div>
+                          <span className="text-blue-600">Year:</span>{" "}
+                          <span className="font-medium">
+                            {groundTruth.year}
+                          </span>
+                        </div>
+                      )}
+                      {groundTruth.location && (
+                        <div>
+                          <span className="text-blue-600">GPS:</span>{" "}
+                          <span className="font-mono text-xs">
+                            {typeof groundTruth.location.lat === "number"
+                              ? groundTruth.location.lat.toFixed(4)
+                              : groundTruth.location.lat}
+                            ,{" "}
+                            {typeof groundTruth.location.lng === "number"
+                              ? groundTruth.location.lng.toFixed(4)
+                              : groundTruth.location.lng}
+                          </span>
+                        </div>
+                      )}
+                      {groundTruth.dateTime && (
+                        <div>
+                          <span className="text-blue-600">Date:</span>{" "}
+                          <span className="font-medium">
+                            {groundTruth.dateTime.toLocaleDateString()}
+                          </span>
+                        </div>
+                      )}
+                      {(groundTruth.make || groundTruth.model) && (
+                        <div>
+                          <span className="text-blue-600">Camera:</span>{" "}
+                          <span className="font-medium">
+                            {[groundTruth.make, groundTruth.model]
+                              .filter(Boolean)
+                              .join(" ")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Upload Button */}
                 <Button
                   onClick={handleUpload}
@@ -402,6 +735,205 @@ export default function UploadPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Ground Truth & Accuracy Section */}
+                    {prediction.groundTruth && (
+                      <div className="mt-6 pt-4 border-t border-border">
+                        <h4 className="font-medium mb-4 flex items-center space-x-2">
+                          <Target className="h-4 w-4" />
+                          <span>Ground Truth vs AI Prediction</span>
+                        </h4>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Year Comparison */}
+                          {prediction.groundTruth.year && (
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium text-muted-foreground">
+                                  Year Accuracy:
+                                </span>
+                                <div className="flex items-center space-x-2">
+                                  {prediction.accuracy?.yearAccuracy ===
+                                  "exact" ? (
+                                    <CheckCircle className="h-4 w-4 text-green-500" />
+                                  ) : prediction.accuracy?.yearAccuracy ===
+                                    "within-decade" ? (
+                                    <CheckCircle className="h-4 w-4 text-yellow-500" />
+                                  ) : (
+                                    <XCircle className="h-4 w-4 text-red-500" />
+                                  )}
+                                  <Badge
+                                    variant={
+                                      prediction.accuracy?.yearAccuracy ===
+                                      "exact"
+                                        ? "default"
+                                        : prediction.accuracy?.yearAccuracy ===
+                                            "within-decade"
+                                          ? "secondary"
+                                          : "destructive"
+                                    }
+                                  >
+                                    {prediction.accuracy?.yearAccuracy ===
+                                    "exact"
+                                      ? "Exact"
+                                      : prediction.accuracy?.yearAccuracy ===
+                                          "within-decade"
+                                        ? "Within Decade"
+                                        : prediction.accuracy?.yearAccuracy ===
+                                            "within-century"
+                                          ? "Within Century"
+                                          : "Incorrect"}
+                                  </Badge>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2 text-sm">
+                                <div className="bg-muted/30 p-2 rounded">
+                                  <div className="text-muted-foreground">
+                                    Ground Truth
+                                  </div>
+                                  <div className="font-semibold">
+                                    {prediction.groundTruth.year}
+                                  </div>
+                                </div>
+                                <div className="bg-muted/30 p-2 rounded">
+                                  <div className="text-muted-foreground">
+                                    AI Prediction
+                                  </div>
+                                  <div className="font-semibold">
+                                    {prediction.year}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {prediction.accuracy?.yearError !== undefined && (
+                                <div className="text-xs text-muted-foreground text-center">
+                                  Error: ±{prediction.accuracy.yearError} years
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Location Comparison */}
+                          {prediction.groundTruth.location && (
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium text-muted-foreground">
+                                  Location Accuracy:
+                                </span>
+                                <div className="flex items-center space-x-2">
+                                  {prediction.accuracy?.locationAccuracy ===
+                                    "exact" ||
+                                  prediction.accuracy?.locationAccuracy ===
+                                    "very-close" ? (
+                                    <CheckCircle className="h-4 w-4 text-green-500" />
+                                  ) : prediction.accuracy?.locationAccuracy ===
+                                    "close" ? (
+                                    <CheckCircle className="h-4 w-4 text-yellow-500" />
+                                  ) : (
+                                    <XCircle className="h-4 w-4 text-red-500" />
+                                  )}
+                                  <Badge
+                                    variant={
+                                      prediction.accuracy?.locationAccuracy ===
+                                        "exact" ||
+                                      prediction.accuracy?.locationAccuracy ===
+                                        "very-close"
+                                        ? "default"
+                                        : prediction.accuracy
+                                              ?.locationAccuracy === "close"
+                                          ? "secondary"
+                                          : "destructive"
+                                    }
+                                  >
+                                    {prediction.accuracy?.locationAccuracy ===
+                                    "exact"
+                                      ? "Exact"
+                                      : prediction.accuracy
+                                            ?.locationAccuracy === "very-close"
+                                        ? "Very Close"
+                                        : prediction.accuracy
+                                              ?.locationAccuracy === "close"
+                                          ? "Close"
+                                          : prediction.accuracy
+                                                ?.locationAccuracy === "far"
+                                            ? "Far"
+                                            : "Very Far"}
+                                  </Badge>
+                                </div>
+                              </div>
+
+                              <div className="space-y-2 text-sm">
+                                <div className="grid grid-cols-1 gap-2">
+                                  <div className="bg-muted/30 p-2 rounded">
+                                    <div className="text-muted-foreground">
+                                      Ground Truth
+                                    </div>
+                                    <div className="font-mono text-xs">
+                                      {typeof prediction.groundTruth.location
+                                        .lat === "number"
+                                        ? prediction.groundTruth.location.lat.toFixed(
+                                            4
+                                          )
+                                        : prediction.groundTruth.location.lat}
+                                      ,{" "}
+                                      {typeof prediction.groundTruth.location
+                                        .lng === "number"
+                                        ? prediction.groundTruth.location.lng.toFixed(
+                                            4
+                                          )
+                                        : prediction.groundTruth.location.lng}
+                                    </div>
+                                  </div>
+                                  <div className="bg-muted/30 p-2 rounded">
+                                    <div className="text-muted-foreground">
+                                      AI Prediction
+                                    </div>
+                                    <div className="font-mono text-xs">
+                                      {typeof prediction.location.lat ===
+                                      "number"
+                                        ? prediction.location.lat.toFixed(4)
+                                        : prediction.location.lat}
+                                      ,{" "}
+                                      {typeof prediction.location.lng ===
+                                      "number"
+                                        ? prediction.location.lng.toFixed(4)
+                                        : prediction.location.lng}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {prediction.accuracy?.locationError !==
+                                  undefined && (
+                                  <div className="text-xs text-muted-foreground text-center">
+                                    Distance Error:{" "}
+                                    {prediction.accuracy.locationError} km
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Camera Info */}
+                        {(prediction.groundTruth.make ||
+                          prediction.groundTruth.model) && (
+                          <div className="mt-4 p-3 bg-muted/20 rounded-lg">
+                            <div className="text-sm text-muted-foreground">
+                              Camera Info:
+                            </div>
+                            <div className="text-sm font-medium">
+                              {[
+                                prediction.groundTruth.make,
+                                prediction.groundTruth.model,
+                              ]
+                                .filter(Boolean)
+                                .join(" ")}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Map Section */}
                     <div className="mt-6 pt-4 border-t border-border">
