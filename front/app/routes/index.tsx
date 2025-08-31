@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Link } from "react-router";
-import benchmarkData from "../../../benchmark-results.json";
+import { benchmarkData } from "~/lib/data";
 
 const data = {
   numberOfModels: Object.keys(benchmarkData.results[0].predictions).length,

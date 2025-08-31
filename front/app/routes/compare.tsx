@@ -31,8 +31,7 @@ import type {
   BenchmarkResult,
   LLMPrediction,
 } from "../../src/types";
-
-import benchmarkData from "../../../benchmark-results.json";
+import { benchmarkData } from "~/lib/data";
 
 export const links: Route.LinksFunction = () => [
   {
@@ -71,7 +70,7 @@ const LazyMap = ({
           shadowUrl:
             "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
         });
-      }
+      },
     );
   }, []);
 
@@ -218,7 +217,7 @@ const LazyMap = ({
               prediction.location.lat,
               prediction.location.lng,
               currentImage.actualLocation.lat,
-              currentImage.actualLocation.lng
+              currentImage.actualLocation.lng,
             );
 
             const colors = [
@@ -290,7 +289,7 @@ const LazyMap = ({
                 </Marker>
               </div>
             );
-          }
+          },
         )}
       </MapContainer>
     </div>
@@ -334,13 +333,14 @@ export default function ComparePage() {
   const prevImage = () => {
     setCurrentImageIndex(
       (prev) =>
-        (prev - 1 + benchmarkData.results.length) % benchmarkData.results.length
+        (prev - 1 + benchmarkData.results.length) %
+        benchmarkData.results.length,
     );
   };
 
   const goToRandomImage = () => {
     const randomIndex = Math.floor(
-      Math.random() * benchmarkData.results.length
+      Math.random() * benchmarkData.results.length,
     );
     setCurrentImageIndex(randomIndex);
   };
@@ -393,7 +393,7 @@ export default function ComparePage() {
     lat1: number,
     lng1: number,
     lat2: number,
-    lng2: number
+    lng2: number,
   ) => {
     const R = 6371; // Earth's radius in km
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -482,7 +482,7 @@ export default function ComparePage() {
             shadowUrl:
               "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
           });
-        }
+        },
       );
     }, []);
 
@@ -504,7 +504,7 @@ export default function ComparePage() {
         [result.actualLocation.lat, result.actualLocation.lng] as [
           number,
           number,
-        ]
+        ],
     );
     const bounds = L.latLngBounds(allPoints);
 
@@ -880,7 +880,7 @@ export default function ComparePage() {
                                   left: `${percentage}%`,
                                 }}
                                 title={`${year}`}
-                              />
+                              />,
                             );
                           }
 
@@ -893,7 +893,7 @@ export default function ComparePage() {
                         {Array.from({ length: 6 }, (_, i) => {
                           const { startYear, endYear } = getVisibleRange();
                           const year = Math.round(
-                            startYear + (endYear - startYear) * (i / 5)
+                            startYear + (endYear - startYear) * (i / 5),
                           );
                           return <span key={i}>{year}</span>;
                         })}
@@ -939,7 +939,7 @@ export default function ComparePage() {
                           ];
                           const colorClass = colors[index % colors.length];
                           const yearError = Math.abs(
-                            prediction.year - currentImage.actualYear
+                            prediction.year - currentImage.actualYear,
                           );
 
                           return (
@@ -980,7 +980,7 @@ export default function ComparePage() {
                               </div>
                             </div>
                           );
-                        }
+                        },
                       )}
                     </div>
 
@@ -1015,7 +1015,7 @@ export default function ComparePage() {
                                 <span className="truncate">{modelName}</span>
                               </div>
                             );
-                          }
+                          },
                         )}
                       </div>
                     </div>
@@ -1031,7 +1031,7 @@ export default function ComparePage() {
                 {Object.entries(currentImage.predictions).map(
                   ([modelName, prediction], index) => {
                     const yearError = Math.abs(
-                      prediction.year - currentImage.actualYear
+                      prediction.year - currentImage.actualYear,
                     );
                     const decadeCorrect =
                       Math.floor(prediction.year / 10) ===
@@ -1040,7 +1040,7 @@ export default function ComparePage() {
                       prediction.location.lat,
                       prediction.location.lng,
                       currentImage.actualLocation.lat,
-                      currentImage.actualLocation.lng
+                      currentImage.actualLocation.lng,
                     );
 
                     return (
@@ -1121,7 +1121,7 @@ export default function ComparePage() {
                                   <span
                                     className={getAccuracyColor(
                                       decadeCorrect,
-                                      prediction.confidence
+                                      prediction.confidence,
                                     )}
                                   >
                                     {prediction.year}
@@ -1164,7 +1164,7 @@ export default function ComparePage() {
                         </CardContent>
                       </Card>
                     );
-                  }
+                  },
                 )}
               </div>
             </div>
@@ -1188,13 +1188,13 @@ export default function ComparePage() {
                     Math.floor(prediction.year / 10) ===
                     Math.floor(currentImage.actualYear / 10);
                   const yearError = Math.abs(
-                    prediction.year - currentImage.actualYear
+                    prediction.year - currentImage.actualYear,
                   );
                   const distance = calculateDistance(
                     prediction.location.lat,
                     prediction.location.lng,
                     currentImage.actualLocation.lat,
-                    currentImage.actualLocation.lng
+                    currentImage.actualLocation.lng,
                   );
 
                   return (
@@ -1243,7 +1243,7 @@ export default function ComparePage() {
                       </div>
                     </div>
                   );
-                }
+                },
               )}
             </div>
           </CardContent>
