@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProviderLogo } from "@/components/ProviderLogo";
 
 // Define the data type for leaderboard entries
 export type LeaderboardEntry = {
@@ -57,10 +58,16 @@ export const columns: ColumnDef<LeaderboardEntry>[] = [
     },
     cell: ({ row }) => {
       const model = row.getValue("model") as string;
+      const organization = row.original.organization;
       const isOpenSource = row.original.isOpenSource;
       return (
         <div className="font-medium text-foreground flex items-center gap-2">
-          {model}
+          <ProviderLogo
+            providerId={organization}
+            size={24}
+            className="flex-shrink-0"
+          />
+          <span>{model}</span>
           {isOpenSource && (
             <Badge
               variant="outline"
