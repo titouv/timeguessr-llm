@@ -18,7 +18,7 @@ export function Navigation({ currentPage }: NavigationProps) {
     { name: "Dataset", href: "/data" },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Compare Models", href: "/compare" },
-    { name: "Upload Image", href: "/upload", main: true },
+    { name: "Predict Time & Location", href: "/upload", main: true },
   ];
 
   return (
@@ -56,7 +56,7 @@ export function Navigation({ currentPage }: NavigationProps) {
                     {item.name}
                   </Link>
                 </Button>
-              ),
+              )
             )}
           </div>
 
