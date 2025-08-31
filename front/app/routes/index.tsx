@@ -18,6 +18,7 @@ import {
 import { Navigation } from "@/components/navigation";
 import { Link, useLoaderData } from "react-router";
 import { getBenchmarkData } from "~/lib/data";
+import { ProviderLogo } from "@/components/ProviderLogo";
 
 export async function loader() {
   const benchmarkData = await getBenchmarkData();
@@ -219,6 +220,11 @@ export default async function HomePage() {
                         <span className="text-lg font-bold text-primary">
                           #{model.rank}
                         </span>
+                        <ProviderLogo
+                          providerId={model.organization}
+                          size={24}
+                          className="flex-shrink-0"
+                        />
                         <span>{model.model}</span>
                       </div>
                       <Badge variant="secondary">Vision</Badge>
