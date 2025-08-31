@@ -567,7 +567,7 @@ export default function LeaderboardPage() {
                       .map(([model, s]) => {
                         const [organization, modelNameRest] = model.split(
                           "/",
-                          2,
+                          2
                         );
                         const modelName = modelNameRest || organization;
                         return {
@@ -844,7 +844,7 @@ export default function LeaderboardPage() {
                       "Decade Accuracy": model.decadeAccuracy,
                       "Year Precision": Math.max(
                         0,
-                        100 - (model.averageYearDiff / 20) * 100,
+                        100 - (model.averageYearDiff / 20) * 100
                       ),
                       "Perfect Locations":
                         (model.perfectLocations / model.totalResults) * 100,

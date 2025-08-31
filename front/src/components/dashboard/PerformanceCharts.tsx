@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type BenchmarkData } from "@/types";
+import { type BenchmarkData } from "~/lib/types";
 import {
   BarChart,
   Bar,

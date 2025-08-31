@@ -31,7 +31,7 @@ export default async function HomePage() {
     numberOfModels: Object.keys(benchmarkData.results[0].predictions).length,
     numberOfImages: benchmarkData.totalImages,
     numberOfCountries: benchmarkData.results.map(
-      (result) => result.actualCountry,
+      (result) => result.actualCountry
     ).length,
     yearRange: [
       Math.min(...benchmarkData.results.map((result) => result.actualYear)),
