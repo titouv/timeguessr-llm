@@ -4,7 +4,7 @@ import type { BenchmarkData } from "./types";
 
 //
 const urlFileBenchmarkResults =
-  "https://raw.githubusercontent.com/titouv/timeguessr-llm/refs/heads/main/bench/benchmark-results.json?token=GHSAT0AAAAAADIXQOAOFT4VXIRCDEDP7UJE2FUNFKA";
+  "https://assets.titouan.verhille.me/benchmark-results.json";
 
 const MODE = process.env.NODE_ENV;
 
