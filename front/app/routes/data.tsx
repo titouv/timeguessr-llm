@@ -12,11 +12,15 @@ import { Navigation } from "@/components/navigation";
 import fs from "fs";
 import { useLoaderData } from "react-router";
 
-function loadDatasetInfo() {
-  const datasetFilename =
-    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
+async function loadDatasetInfo() {
+  // const datasetFilename =
+  //   "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
+  // const dataset = fs.readFileSync(datasetFilename, "utf8");
+  const datasetUrl =
+    "https://huggingface.co/datasets/titouv/timeguessr/raw/main/dataset.jsonl";
 
-  const dataset = fs.readFileSync(datasetFilename, "utf8");
+  const dataset = await fetch(datasetUrl).then((res) => res.text());
+
   type ImageRow = {
     URL: string;
     Year: string;

@@ -29,11 +29,16 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-function loadDatasetInfo() {
-  const datasetFilename =
-    "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
+async function loadDatasetInfo() {
+  // const datasetFilename =
+  //   "/Users/titouanverhille/Developer/timeguessr-ai/timeguessr-scraper/dataset.jsonl";
+  // const dataset = fs.readFileSync(datasetFilename, "utf8");
 
-  const dataset = fs.readFileSync(datasetFilename, "utf8");
+  const datasetUrl =
+    "https://huggingface.co/datasets/titouv/timeguessr/raw/main/dataset.jsonl";
+
+  const dataset = await fetch(datasetUrl).then((res) => res.text());
+
   type ImageRow = {
     source: string;
     fetchedAt: string;
@@ -141,7 +146,7 @@ export default function ExplorePage() {
           shadowUrl:
             "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
         });
-      }
+      },
     );
   }, []);
 
@@ -157,7 +162,7 @@ export default function ExplorePage() {
           year: img.Year,
           url: img.URL,
         })),
-    [images]
+    [images],
   );
 
   // Compute map center
