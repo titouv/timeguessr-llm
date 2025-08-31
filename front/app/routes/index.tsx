@@ -16,21 +16,28 @@ import {
   Globe,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
-import { Link } from "react-router";
-import { benchmarkData } from "~/lib/data";
+import { Link, useLoaderData } from "react-router";
+import { getBenchmarkData } from "~/lib/data";
 
-const data = {
-  numberOfModels: Object.keys(benchmarkData.results[0].predictions).length,
-  numberOfImages: benchmarkData.totalImages,
-  numberOfCountries: benchmarkData.results.map((result) => result.actualCountry)
-    .length,
-  yearRange: [
-    Math.min(...benchmarkData.results.map((result) => result.actualYear)),
-    Math.max(...benchmarkData.results.map((result) => result.actualYear)),
-  ],
-};
+export async function loader() {
+  const benchmarkData = await getBenchmarkData();
+  return benchmarkData;
+}
 
 export default async function HomePage() {
+  const benchmarkData = useLoaderData<typeof loader>();
+
+  const data = {
+    numberOfModels: Object.keys(benchmarkData.results[0].predictions).length,
+    numberOfImages: benchmarkData.totalImages,
+    numberOfCountries: benchmarkData.results.map(
+      (result) => result.actualCountry,
+    ).length,
+    yearRange: [
+      Math.min(...benchmarkData.results.map((result) => result.actualYear)),
+      Math.max(...benchmarkData.results.map((result) => result.actualYear)),
+    ],
+  };
   return (
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Overview" />

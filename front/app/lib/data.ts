@@ -3,14 +3,21 @@
 const urlFileBenchmarkResults =
   "https://raw.githubusercontent.com/titouv/timeguessr-llm/refs/heads/main/bench/benchmark-results.json?token=GHSAT0AAAAAADIXQOAOFT4VXIRCDEDP7UJE2FUNFKA";
 
-// const MODE = process.env.NODE_ENV;
-const MODE = "production";
+const MODE = process.env.NODE_ENV;
 
-console.log("MODE", MODE);
+let cachedBenchmarkData: any = null;
 
-const benchmarkData =
-  MODE === "production"
-    ? await fetch(urlFileBenchmarkResults).then((res) => res.json())
-    : await import("../../../bench/benchmark-results.json");
+async function getBenchmarkData() {
+  if (cachedBenchmarkData) return cachedBenchmarkData;
 
-export { benchmarkData };
+  const benchmarkData =
+    MODE === "production"
+      ? await fetch(urlFileBenchmarkResults).then((res) => res.json())
+      : await import("../../../bench/benchmark-results.json");
+
+  cachedBenchmarkData = benchmarkData;
+
+  return benchmarkData;
+}
+
+export { getBenchmarkData };

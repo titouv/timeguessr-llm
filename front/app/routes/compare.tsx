@@ -31,7 +31,13 @@ import type {
   BenchmarkResult,
   LLMPrediction,
 } from "../../src/types";
-import { benchmarkData } from "~/lib/data";
+import { getBenchmarkData } from "~/lib/data";
+import { useLoaderData, useRouteLoaderData } from "react-router";
+
+export async function loader() {
+  const benchmarkData = await getBenchmarkData();
+  return benchmarkData;
+}
 
 export const links: Route.LinksFunction = () => [
   {
@@ -297,6 +303,8 @@ const LazyMap = ({
 };
 
 export default function ComparePage() {
+  const benchmarkData = useLoaderData<typeof loader>();
+
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Timeline zoom state

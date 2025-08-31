@@ -29,7 +29,7 @@ import {
   Target,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
-import { Link } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import {
   BarChart,
   Bar,
@@ -52,7 +52,50 @@ import {
   PolarRadiusAxis,
   Radar,
 } from "recharts";
-import { benchmarkData } from "~/lib/data";
+import { getBenchmarkData } from "~/lib/data";
+
+export async function loader() {
+  const benchmarkData = await getBenchmarkData();
+
+  const data: BenchmarkJson = benchmarkData;
+
+  const leaderboardData = Object.entries(data.summary)
+    .map(([model, s]) => {
+      const [organization, modelNameRest] = model.split("/", 2);
+      const modelName = modelNameRest || organization;
+      return {
+        model: modelName,
+        organization,
+        modelName: modelName,
+        isOpenSource: openSourceModels.includes(modelName),
+        averageScore: s.averageScore,
+        medianScore: s.medianScore,
+        averageYearDiff: s.averageYearDiff,
+        averageDistance: s.averageDistance,
+        perfectYears: s.perfectYears,
+        perfectLocations: s.perfectLocations,
+        totalResults: s.totalResults,
+        averageGenerationTimeMs: s.averageGenerationTimeMs,
+        locationAccuracy: s.totalResults
+          ? (Number(s.perfectLocations) / Number(s.totalResults)) * 100
+          : 0,
+        yearMAE: s.averageYearDiff, // using averageYearDiff as MAE
+        decadeAccuracy: s.totalResults
+          ? (Number(s.perfectYears) / Number(s.totalResults)) * 100
+          : 0,
+      };
+    })
+    .sort((a, b) => b.averageScore - a.averageScore)
+    .map((row, idx) => ({
+      rank: idx + 1,
+      ...row,
+    }));
+
+  return {
+    leaderboardData,
+    data,
+  };
+}
 
 // Transform benchmark summary into leaderboard rows
 type SummaryEntry = {
@@ -80,8 +123,6 @@ interface BenchmarkJson {
   summary: Record<string, SummaryEntry>;
 }
 
-const data = benchmarkData as BenchmarkJson;
-
 // Open source models list
 const openSourceModels = [
   "llama-4-maverick",
@@ -89,38 +130,6 @@ const openSourceModels = [
   "qwen2.5-vl-72b-instruct",
   "gemma-3-27b-it",
 ];
-
-const leaderboardData = Object.entries(data.summary)
-  .map(([model, s]) => {
-    const [organization, modelNameRest] = model.split("/", 2);
-    const modelName = modelNameRest || organization;
-    return {
-      model: modelName,
-      organization,
-      modelName: modelName,
-      isOpenSource: openSourceModels.includes(modelName),
-      averageScore: s.averageScore,
-      medianScore: s.medianScore,
-      averageYearDiff: s.averageYearDiff,
-      averageDistance: s.averageDistance,
-      perfectYears: s.perfectYears,
-      perfectLocations: s.perfectLocations,
-      totalResults: s.totalResults,
-      averageGenerationTimeMs: s.averageGenerationTimeMs,
-      locationAccuracy: s.totalResults
-        ? (Number(s.perfectLocations) / Number(s.totalResults)) * 100
-        : 0,
-      yearMAE: s.averageYearDiff, // using averageYearDiff as MAE
-      decadeAccuracy: s.totalResults
-        ? (Number(s.perfectYears) / Number(s.totalResults)) * 100
-        : 0,
-    };
-  })
-  .sort((a, b) => b.averageScore - a.averageScore)
-  .map((row, idx) => ({
-    rank: idx + 1,
-    ...row,
-  }));
 
 type SortField =
   | "averageScore"
@@ -134,6 +143,8 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 export default function LeaderboardPage() {
+  const { leaderboardData, data } = useLoaderData<typeof loader>();
+
   const [sortField, setSortField] = useState<SortField>("averageScore");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
