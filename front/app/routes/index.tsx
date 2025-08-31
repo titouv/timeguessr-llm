@@ -52,9 +52,9 @@ export default async function HomePage() {
             TimeGuessr AI Benchmark
           </h1>
           <p className="text-xl text-muted-foreground mb-8 leading-relaxed max-w-3xl mx-auto">
-            A comprehensive evaluation framework comparing state-of-the-art AI
-            models on their ability to predict geographic location and temporal
-            context from visual imagery, using the TimeGuessr dataset.
+            A comprehensive benchmark tool for evaluating vision-capable LLMs on
+            historical image analysis, testing their ability to infer geographic
+            location and temporal context from TimeGuessr dataset imagery.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/leaderboard">
@@ -116,8 +116,10 @@ export default async function HomePage() {
               Benchmark Overview
             </h2>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              Our benchmark evaluates AI models across two critical dimensions:
-              spatial reasoning and temporal understanding.
+              Models are tasked with predicting both the year and geographic
+              location where historical photographs were captured, using the
+              official TimeGuessr scoring algorithm with a maximum of 10,000
+              points per image.
             </p>
           </div>
 
@@ -126,19 +128,22 @@ export default async function HomePage() {
               <CardHeader>
                 <div className="flex items-center space-x-2">
                   <MapPin className="h-6 w-6 text-primary" />
-                  <CardTitle>Geographic Prediction</CardTitle>
+                  <CardTitle>Geographic Localization</CardTitle>
                 </div>
                 <CardDescription>
-                  Models predict the geographic location where an image was
-                  taken
+                  Models predict geographic coordinates (latitude, longitude)
+                  where historical images were captured
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• Country-level accuracy assessment</li>
-                  <li>• Distance-based error metrics</li>
-                  <li>• Regional performance analysis</li>
-                  <li>• Urban vs. rural classification</li>
+                  <li>• Distance-based scoring using Haversine formula</li>
+                  <li>
+                    • Visual cues: architectural styles, vegetation, license
+                    plates
+                  </li>
+                  <li>• Cultural and social indicators analysis</li>
+                  <li>• Maximum 5,000 points for perfect location accuracy</li>
                 </ul>
               </CardContent>
             </Card>
@@ -147,110 +152,121 @@ export default async function HomePage() {
               <CardHeader>
                 <div className="flex items-center space-x-2">
                   <Calendar className="h-6 w-6 text-primary" />
-                  <CardTitle>Temporal Prediction</CardTitle>
+                  <CardTitle>Temporal Estimation</CardTitle>
                 </div>
                 <CardDescription>
-                  Models estimate the year or time period when an image was
-                  captured
+                  Models predict the year when historical images were captured
+                  (range: 1800-2024)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• Decade-level accuracy metrics</li>
-                  <li>• Mean absolute error in years</li>
-                  <li>• Historical period classification</li>
-                  <li>• Technology-based temporal cues</li>
+                  <li>
+                    • Year-based scoring with absolute difference penalties
+                  </li>
+                  <li>
+                    • Temporal cues: technology, fashion, vehicles, image
+                    quality
+                  </li>
+                  <li>• Maximum 5,000 points for exact year prediction</li>
+                  <li>• Mean absolute error analysis for year predictions</li>
                 </ul>
               </CardContent>
             </Card>
           </div>
 
-          {/* Featured Models */}
+          {/* Top Performing Models */}
           <div className="text-center mb-12">
             <h3 className="text-2xl font-bold text-foreground mb-4">
-              Featured Models
+              Top Performing Models
             </h3>
             <p className="text-muted-foreground mb-8">
-              Leading AI models from major research institutions and companies
+              Current leaderboard leaders based on TimeGuessr benchmark
+              performance
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="border-border hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  GPT-4V
-                  <Badge variant="secondary">Vision</Badge>
-                </CardTitle>
-                <CardDescription>
-                  OpenAI's multimodal language model
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Location Accuracy
-                  </span>
-                  <span className="font-semibold text-primary">78.2%</span>
-                </div>
-                <div className="flex justify-between items-center mt-2">
-                  <span className="text-sm text-muted-foreground">
-                    Year MAE
-                  </span>
-                  <span className="font-semibold text-primary">12.4 years</span>
-                </div>
-              </CardContent>
-            </Card>
+            {(() => {
+              const leaderboardData = Object.entries(benchmarkData.summary)
+                .map(([model, s]) => {
+                  const [organization, modelNameRest] = model.split("/", 2);
+                  const modelName = modelNameRest || organization;
+                  return {
+                    model: modelName,
+                    organization,
+                    averageScore: s.averageScore,
+                    locationAccuracy: s.totalResults
+                      ? (Number(s.perfectLocations) / Number(s.totalResults)) *
+                        100
+                      : 0,
+                    yearMAE: s.averageYearDiff,
+                  };
+                })
+                .filter(Boolean)
+                .sort((a, b) => b.averageScore - a.averageScore)
+                .slice(0, 3)
+                .map((model, idx) => ({ ...model, rank: idx + 1 }));
 
-            <Card className="border-border hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  Claude 3.5 Sonnet
-                  <Badge variant="secondary">Vision</Badge>
-                </CardTitle>
-                <CardDescription>
-                  Anthropic's advanced vision model
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Location Accuracy
-                  </span>
-                  <span className="font-semibold text-primary">82.1%</span>
-                </div>
-                <div className="flex justify-between items-center mt-2">
-                  <span className="text-sm text-muted-foreground">
-                    Year MAE
-                  </span>
-                  <span className="font-semibold text-primary">10.8 years</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  Gemini Pro Vision
-                  <Badge variant="secondary">Vision</Badge>
-                </CardTitle>
-                <CardDescription>Google's multimodal AI system</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Location Accuracy
-                  </span>
-                  <span className="font-semibold text-primary">75.6%</span>
-                </div>
-                <div className="flex justify-between items-center mt-2">
-                  <span className="text-sm text-muted-foreground">
-                    Year MAE
-                  </span>
-                  <span className="font-semibold text-primary">15.2 years</span>
-                </div>
-              </CardContent>
-            </Card>
+              return leaderboardData.map((model) => (
+                <Card
+                  key={model.model}
+                  className="border-border hover:shadow-lg transition-shadow"
+                >
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-lg font-bold text-primary">
+                          #{model.rank}
+                        </span>
+                        <span>{model.model}</span>
+                      </div>
+                      <Badge variant="secondary">Vision</Badge>
+                    </CardTitle>
+                    <CardDescription>
+                      {model.organization} • Avg Score:{" "}
+                      {model.averageScore.toFixed(0)} pts
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="text-center p-4 bg-primary/10 rounded-lg">
+                        <div className="text-2xl font-bold text-primary mb-1">
+                          {model.averageScore.toFixed(0)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Average Points (out of 10,000)
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="text-center">
+                          <div className="text-lg font-semibold text-primary">
+                            {model.locationAccuracy.toFixed(1)}%
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Location Accuracy
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-lg font-semibold text-primary">
+                            {model.yearMAE.toFixed(1)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Year MAE
+                          </div>
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-border">
+                        <p className="text-xs text-muted-foreground text-center">
+                          Evaluated on {benchmarkData.totalImages} images using
+                          TimeGuessr scoring
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ));
+            })()}
           </div>
         </div>
       </section>
