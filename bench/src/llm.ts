@@ -1,4 +1,9 @@
-import { generateObject, generateText, type ModelMessage } from "ai";
+import {
+  AISDKError,
+  generateObject,
+  generateText,
+  type ModelMessage,
+} from "ai";
 import { z } from "zod";
 import type { ModelConfig, LLMPrediction } from "./types.js";
 import { SYSTEM_PROMPT, createPrompt } from "./prompts.js";
@@ -43,7 +48,16 @@ export class LLMProvider {
     return this.config.llm;
   }
 
+  private async getImage(imageUrl: string) {
+    const response = await fetch(imageUrl);
+    const blob = await response.blob();
+    const arrayBuffer = await blob.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    return buffer;
+  }
+
   async predict(imageUrl: string): Promise<LLMPrediction> {
+    console.log("predict", imageUrl);
     if (!imageUrl) {
       throw new Error("Image URL is required");
     }
@@ -68,7 +82,7 @@ export class LLMProvider {
           content: [
             {
               type: "image",
-              image: imageUrl,
+              image: await this.getImage(imageUrl),
             },
           ],
         },
@@ -88,7 +102,8 @@ export class LLMProvider {
 
         const endTime = performance.now();
         const measured = endTime - startTime;
-        const cachedTiming = (result as any)?.providerMetadata?.timeguessr?.generationTimeMs;
+        const cachedTiming = (result as any)?.providerMetadata?.timeguessr
+          ?.generationTimeMs;
         const generationTimeMs =
           typeof cachedTiming === "number" ? cachedTiming : measured;
 
@@ -109,7 +124,8 @@ export class LLMProvider {
 
         const endTime = performance.now();
         const measured = endTime - startTime;
-        const cachedTiming = (result as any)?.providerMetadata?.timeguessr?.generationTimeMs;
+        const cachedTiming = (result as any)?.providerMetadata?.timeguessr
+          ?.generationTimeMs;
         const generationTimeMs =
           typeof cachedTiming === "number" ? cachedTiming : measured;
 
@@ -119,6 +135,15 @@ export class LLMProvider {
         };
       }
     } catch (error) {
+      if (error instanceof AISDKError) {
+        console.error(`Error with ${this.config.name}:`, error);
+        console.dir(error.response.body, { depth: null });
+        console.dir(error.response.headers, { depth: null });
+        throw new Error(
+          `Failed to get prediction from ${this.config.name}: ${error}`
+        );
+      }
+
       console.error(`Error with ${this.config.name}:`, error);
       throw new Error(
         `Failed to get prediction from ${this.config.name}: ${error}`
