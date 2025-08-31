@@ -31,7 +31,7 @@ function loadDatasetInfo() {
   const data: ImageRow[] = [];
 
   for (const line of dataset.split("\n")) {
-    console.log("line", line);
+    // console.log("line", line);
     if (line) {
       const json = JSON.parse(line);
       data.push(json as ImageRow);
@@ -492,7 +492,7 @@ export default function DataPage() {
                   <div className="bg-muted/30 p-4 rounded-lg mb-4">
                     <code className="text-xs text-muted-foreground">
                       {`@dataset{timeguessr_ai_benchmark_2024,
-  title="TimeGuessr AI Benchmark Dataset", 
+  title="TimeGuessr AI Benchmark Dataset",
   author="TimeGuessr Research Team",
   year="2024",
   url="https://timeguessr-benchmark.example.com",
