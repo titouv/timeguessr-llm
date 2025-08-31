@@ -34,33 +34,29 @@ export function Navigation({ currentPage }: NavigationProps) {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-2">
             {navItems.map((item) =>
               item.main ? (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  className={
-                    currentPage === item.name
-                      ? "text-white font-medium bg-primary/90 px-4 py-2 rounded-md"
-                      : "text-white font-medium bg-primary px-4 py-2 rounded-md"
-                  }
-                >
-                  {item.name}
-                </Link>
+                <Button asChild>
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    className={currentPage === item.name ? "bg-primary/90" : ""}
+                  >
+                    {item.name}
+                  </Link>
+                </Button>
               ) : (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  className={
-                    currentPage === item.name
-                      ? "text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground transition-colors"
-                  }
-                >
-                  {item.name}
-                </Link>
-              )
+                <Button asChild variant="ghost">
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    className={currentPage === item.name ? "bg-accent/50" : ""}
+                  >
+                    {item.name}
+                  </Link>
+                </Button>
+              ),
             )}
           </div>
 
