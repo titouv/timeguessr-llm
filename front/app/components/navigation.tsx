@@ -37,9 +37,8 @@ export function Navigation({ currentPage }: NavigationProps) {
           <div className="hidden md:flex items-center space-x-2">
             {navItems.map((item) =>
               item.main ? (
-                <Button asChild>
+                <Button key={item.name} asChild>
                   <Link
-                    key={item.name}
                     to={item.href}
                     className={currentPage === item.name ? "bg-primary/90" : ""}
                   >
@@ -47,9 +46,8 @@ export function Navigation({ currentPage }: NavigationProps) {
                   </Link>
                 </Button>
               ) : (
-                <Button asChild variant="ghost">
+                <Button key={item.name} asChild variant="ghost">
                   <Link
-                    key={item.name}
                     to={item.href}
                     className={currentPage === item.name ? "bg-accent/50" : ""}
                   >
