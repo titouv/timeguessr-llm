@@ -787,7 +787,7 @@ export default function ComparePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 gap-6">
                     {/* Map Section */}
                     <div>
                       <h4 className="text-lg font-semibold mb-4 flex items-center space-x-2">
