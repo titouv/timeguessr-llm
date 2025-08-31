@@ -709,8 +709,8 @@ export default function ComparePage() {
 
         {/* Main Content */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-          {/* Image and Ground Truth */}
-          <div className="xl:col-span-1">
+          {/* Image and Ground Truth (sticky on wide screens) */}
+          <div className="xl:col-span-1 xl:sticky xl:top-24 self-start">
             <Card className="border-border">
               <CardHeader>
                 <CardTitle>Test Image</CardTitle>
@@ -787,7 +787,7 @@ export default function ComparePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-8">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Map Section */}
                     <div>
                       <h4 className="text-lg font-semibold mb-4 flex items-center space-x-2">
@@ -807,136 +807,112 @@ export default function ComparePage() {
                         <Target className="h-4 w-4" />
                         <span>Temporal Predictions Timeline</span>
                       </h4>
-                    </div>
-                  </div>
 
-                  {/* Zoom Controls */}
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleZoomOut}
-                        disabled={zoomLevel <= 1}
-                      >
-                        <ZoomOut className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleResetZoom}
-                        title="Reset zoom"
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleZoomIn}
-                        disabled={zoomLevel >= 5}
-                      >
-                        <ZoomIn className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="flex-1">
-                      <Slider
-                        value={[zoomLevel]}
-                        onValueChange={handleZoomChange}
-                        min={1}
-                        max={5}
-                        step={0.5}
-                        className="w-full"
-                      />
-                    </div>
-                    <div className="text-sm text-muted-foreground whitespace-nowrap">
-                      Zoom: {zoomLevel.toFixed(1)}x
-                    </div>
-                  </div>
-
-                  <div className="relative">
-                    {/* Timeline container */}
-                    <div
-                      className={`relative h-32 mb-8 ${zoomLevel > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
-                      onMouseDown={handleMouseDown}
-                      onMouseMove={handleMouseMove}
-                      onMouseUp={handleMouseUp}
-                      onMouseLeave={handleMouseUp}
-                    >
-                      {/* Timeline line */}
-                      <div className="absolute top-16 left-0 right-0 h-0.5 bg-gray-300"></div>
-
-                      {/* 5-Year Interval Bars */}
-                      <div className="absolute top-8 left-0 right-0 h-8">
-                        {(() => {
-                          const { startYear, endYear } = getVisibleRange();
-                          const range = endYear - startYear;
-                          const bars = [];
-
-                          // Generate 5-year intervals across the visible range
-                          for (
-                            let year = Math.ceil(startYear / 5) * 5;
-                            year <= Math.floor(endYear / 5) * 5;
-                            year += 5
-                          ) {
-                            const percentage =
-                              ((year - startYear) / range) * 100;
-                            bars.push(
-                              <div
-                                key={year}
-                                className="absolute w-px bg-gray-300 opacity-30 h-8"
-                                style={{
-                                  left: `${percentage}%`,
-                                }}
-                                title={`${year}`}
-                              />,
-                            );
-                          }
-
-                          return bars;
-                        })()}
-                      </div>
-
-                      {/* Dynamic Year markers */}
-                      <div className="absolute top-20 left-0 right-0 flex justify-between text-xs text-gray-500">
-                        {Array.from({ length: 6 }, (_, i) => {
-                          const { startYear, endYear } = getVisibleRange();
-                          const year = Math.round(
-                            startYear + (endYear - startYear) * (i / 5),
-                          );
-                          return <span key={i}>{year}</span>;
-                        })}
-                      </div>
-
-                      {/* Ground truth marker */}
-                      {currentImage.actualYear >= getVisibleRange().startYear &&
-                        currentImage.actualYear <=
-                          getVisibleRange().endYear && (
-                          <div
-                            className="absolute top-2 transform -translate-x-1/2 z-10"
-                            style={{
-                              left: `${yearToPercentage(currentImage.actualYear)}%`,
-                            }}
+                      {/* Zoom Controls */}
+                      <div className="flex items-center gap-4 mb-6">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleZoomOut}
+                            disabled={zoomLevel <= 1}
                           >
-                            <div className="flex flex-col items-center">
-                              <div className="bg-gray-500 text-white text-xs px-2 py-1 rounded shadow-sm mb-1 whitespace-nowrap">
-                                Ground Truth: {currentImage.actualYear}
-                              </div>
-                              <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-gray-500"></div>
-                            </div>
-                          </div>
-                        )}
+                            <ZoomOut className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleResetZoom}
+                            title="Reset zoom"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleZoomIn}
+                            disabled={zoomLevel >= 5}
+                          >
+                            <ZoomIn className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="flex-1">
+                          <Slider
+                            value={[zoomLevel]}
+                            onValueChange={handleZoomChange}
+                            min={1}
+                            max={5}
+                            step={0.5}
+                            className="w-full"
+                          />
+                        </div>
+                        <div className="text-sm text-muted-foreground whitespace-nowrap">
+                          Zoom: {zoomLevel.toFixed(1)}x
+                        </div>
+                      </div>
 
-                      {/* Model prediction markers */}
-                      {Object.entries(currentImage.predictions).map(
-                        ([modelName, prediction], index) => {
-                          // Only show predictions within visible range
-                          if (
-                            prediction.year < getVisibleRange().startYear ||
-                            prediction.year > getVisibleRange().endYear
-                          ) {
+                      {/* Timeline container */}
+                      <div
+                        className={`relative h-32 mb-8 ${zoomLevel > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseUp}
+                      >
+                        {/* Timeline line */}
+                        <div className="absolute top-16 left-0 right-0 h-0.5 bg-gray-300"></div>
+
+                        {/* 5-Year Interval Bars */}
+                        <div className="absolute top-8 left-0 right-0 h-8">
+                          {(() => {
+                            const { startYear, endYear } = getVisibleRange();
+                            const range = endYear - startYear;
+                            const bars = [] as any[];
+                            for (let year = Math.ceil(startYear / 5) * 5; year <= Math.floor(endYear / 5) * 5; year += 5) {
+                              const percentage = ((year - startYear) / range) * 100;
+                              bars.push(
+                                <div
+                                  key={year}
+                                  className="absolute w-px bg-gray-300 opacity-30 h-8"
+                                  style={{ left: `${percentage}%` }}
+                                  title={`${year}`}
+                                />,
+                              );
+                            }
+                            return bars;
+                          })()}
+                        </div>
+
+                        {/* Dynamic Year markers */}
+                        <div className="absolute top-20 left-0 right-0 flex justify-between text-xs text-gray-500">
+                          {Array.from({ length: 6 }, (_, i) => {
+                            const { startYear, endYear } = getVisibleRange();
+                            const year = Math.round(startYear + (endYear - startYear) * (i / 5));
+                            return <span key={i}>{year}</span>;
+                          })}
+                        </div>
+
+                        {/* Ground truth marker */}
+                        {currentImage.actualYear >= getVisibleRange().startYear &&
+                          currentImage.actualYear <= getVisibleRange().endYear && (
+                            <div
+                              className="absolute top-2 transform -translate-x-1/2 z-10"
+                              style={{ left: `${yearToPercentage(currentImage.actualYear)}%` }}
+                            >
+                              <div className="flex flex-col items-center">
+                                <div className="bg-gray-500 text-white text-xs px-2 py-1 rounded shadow-sm mb-1 whitespace-nowrap">
+                                  Ground Truth: {currentImage.actualYear}
+                                </div>
+                                <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-gray-500"></div>
+                              </div>
+                            </div>
+                          )}
+
+                        {/* Model prediction markers */}
+                        {Object.entries(currentImage.predictions).map(([modelName, prediction], index) => {
+                          if (prediction.year < getVisibleRange().startYear || prediction.year > getVisibleRange().endYear) {
                             return null;
                           }
-
                           const colors = [
                             "bg-blue-500",
                             "bg-red-500",
@@ -946,40 +922,23 @@ export default function ComparePage() {
                             "bg-indigo-500",
                           ];
                           const colorClass = colors[index % colors.length];
-                          const yearError = Math.abs(
-                            prediction.year - currentImage.actualYear,
-                          );
-
+                          const yearError = Math.abs(prediction.year - currentImage.actualYear);
                           return (
                             <div
                               key={modelName}
                               className="absolute top-12 transform -translate-x-1/2"
-                              style={{
-                                left: `${yearToPercentage(prediction.year)}%`,
-                              }}
+                              style={{ left: `${yearToPercentage(prediction.year)}%` }}
                               onMouseEnter={() => setHoveredModel(modelName)}
                               onMouseLeave={() => setHoveredModel(null)}
                             >
                               <div className="flex flex-col items-center">
-                                <div
-                                  className={`w-3 h-3 ${colorClass} rounded-full border border-white shadow-sm hover:scale-125 transition-transform cursor-pointer`}
-                                ></div>
+                                <div className={`w-3 h-3 ${colorClass} rounded-full border border-white shadow-sm hover:scale-125 transition-transform cursor-pointer`}></div>
                                 {hoveredModel === modelName && (
                                   <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded shadow-lg mt-1 whitespace-nowrap z-20">
-                                    <div className="font-semibold">
-                                      {modelName}
-                                    </div>
+                                    <div className="font-semibold">{modelName}</div>
                                     <div className="text-center">
                                       {prediction.year}{" "}
-                                      <span
-                                        className={
-                                          yearError <= 10
-                                            ? "text-green-400"
-                                            : yearError <= 25
-                                              ? "text-yellow-400"
-                                              : "text-red-400"
-                                        }
-                                      >
+                                      <span className={yearError <= 10 ? "text-green-400" : yearError <= 25 ? "text-yellow-400" : "text-red-400"}>
                                         ±{yearError}y
                                       </span>
                                     </div>
@@ -988,9 +947,10 @@ export default function ComparePage() {
                               </div>
                             </div>
                           );
-                        },
-                      )}
+                        })}
+                      </div>
                     </div>
+                  </div>
 
                     {/* Legend */}
                     <div className="bg-muted/20 p-3 rounded-lg">
@@ -1027,7 +987,6 @@ export default function ComparePage() {
                         )}
                       </div>
                     </div>
-                  </div>
                 </CardContent>
               </Card>
 
