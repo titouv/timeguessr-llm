@@ -12,6 +12,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   MapPin,
@@ -24,6 +30,7 @@ import {
   Globe,
   Grid3X3,
   X,
+  Expand,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { Route } from "./+types/compare";
@@ -316,6 +323,9 @@ export default function ComparePage() {
 
   // Gallery view state - show by default
   const [showGallery, setShowGallery] = useState(true);
+
+  // Full screen image modal state
+  const [showFullScreenImage, setShowFullScreenImage] = useState(false);
 
   if (!benchmarkData) {
     return (
@@ -726,11 +736,22 @@ export default function ComparePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <img
-                  src={currentImage.imageUrl}
-                  alt="Test image"
-                  className="w-full h-64 object-cover rounded-lg mb-4"
-                />
+                <div className="relative mb-4">
+                  <img
+                    src={currentImage.imageUrl}
+                    alt="Test image"
+                    className="w-full h-64 object-cover rounded-lg"
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="absolute top-2 right-2 opacity-70 hover:opacity-100 transition-opacity"
+                    onClick={() => setShowFullScreenImage(true)}
+                    title="View full screen"
+                  >
+                    <Expand className="h-4 w-4" />
+                  </Button>
+                </div>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">
@@ -1271,6 +1292,37 @@ export default function ComparePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Full Screen Image Modal */}
+      <Dialog open={showFullScreenImage} onOpenChange={setShowFullScreenImage}>
+        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0">
+          <DialogHeader className="p-6 pb-0">
+            <DialogTitle className="text-center">
+              {currentImage.actualCountry} ({currentImage.actualYear})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="p-6 pt-4">
+            <div className="relative max-h-[80vh] flex items-center justify-center bg-black/5 rounded-lg overflow-hidden">
+              <img
+                src={currentImage.imageUrl}
+                alt="Full screen test image"
+                className="max-w-full max-h-full object-contain"
+                style={{ imageRendering: "auto" }}
+              />
+            </div>
+            {currentImage.description && (
+              <div className="mt-4 p-4 bg-muted/30 rounded-lg">
+                <h5 className="font-medium text-foreground mb-2">
+                  Description:
+                </h5>
+                <p className="text-sm text-muted-foreground">
+                  {currentImage.description}
+                </p>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
