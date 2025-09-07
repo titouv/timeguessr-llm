@@ -186,10 +186,21 @@ export default function DataPage() {
 
           <Card className="border-border">
             <CardHeader>
-              <CardTitle>Cite This Dataset</CardTitle>
-              <CardDescription>
-                Please cite this dataset in your research and publications
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-2">
+                  <CardTitle className="flex items-center justify-between">
+                    <span>Cite This Dataset</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Please cite this dataset in your research and publications
+                  </CardDescription>
+                </div>
+                <img
+                  src="https://huggingface.co/datasets/huggingface/brand-assets/resolve/main/hf-logo.png"
+                  alt="Hugging Face"
+                  className="h-12 w-12"
+                />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="bg-muted/30 p-6 rounded-lg mb-4">
