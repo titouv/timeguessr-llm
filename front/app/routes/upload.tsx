@@ -1385,9 +1385,15 @@ export default function UploadPage() {
                   </div>
                 ) : (
                   <div className="text-center py-12">
-                    <Brain className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-muted-foreground">
-                      Upload an image to see the AI prediction
+                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <Brain className="h-8 w-8 text-primary" />
+                    </div>
+                    <h3 className="text-lg font-medium text-foreground mb-3">
+                      Ready for Analysis
+                    </h3>
+                    <p className="text-muted-foreground text-sm max-w-xs mx-auto leading-relaxed">
+                      Upload an image to see AI predictions for when and where
+                      it was taken
                     </p>
                   </div>
                 )}
