@@ -1144,18 +1144,19 @@ export default function UploadPage() {
                   )
                 ) : prediction ? (
                   <div className="space-y-6">
-                    {/* Year Prediction */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <Calendar className="h-5 w-5 text-primary" />
-                        <span className="font-medium">Predicted Year</span>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-primary">
+                    {/* Main Predictions */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {/* Year Prediction */}
+                      <div className="space-y-3">
+                        <div className="flex items-center space-x-2">
+                          <Calendar className="h-5 w-5 text-primary" />
+                          <span className="font-medium">Predicted Year</span>
+                        </div>
+                        <div className="text-3xl font-bold text-primary">
                           {prediction.year}
                         </div>
                         <div
-                          className={`inline-flex items-center space-x-1 text-xs px-2 py-1 rounded-full text-white ${getConfidenceColor(prediction.confidence)}`}
+                          className={`inline-flex items-center space-x-1 text-xs px-3 py-1 rounded-full text-white ${getConfidenceColor(prediction.confidence)}`}
                         >
                           <span>
                             {(prediction.confidence * 100).toFixed(0)}%
@@ -1163,35 +1164,20 @@ export default function UploadPage() {
                           </span>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Location Prediction */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="h-5 w-5 text-primary" />
-                        <span className="font-medium">Predicted Location</span>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-mono text-primary">
+                      {/* Location Prediction */}
+                      <div className="space-y-3">
+                        <div className="flex items-center space-x-2">
+                          <MapPin className="h-5 w-5 text-primary" />
+                          <span className="font-medium">
+                            Predicted Location
+                          </span>
+                        </div>
+                        <div className="text-lg font-mono text-primary">
                           {formatLocation(
                             prediction.location.lat,
                             prediction.location.lng
                           )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Processing Time */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <Clock className="h-5 w-5 text-muted-foreground" />
-                        <span className="font-medium text-muted-foreground">
-                          Processing Time
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">
-                          {prediction.generationTimeMs}ms
                         </div>
                       </div>
                     </div>
@@ -1204,7 +1190,7 @@ export default function UploadPage() {
                           <span>Ground Truth vs AI Prediction</span>
                         </h4>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           {/* Year Comparison */}
                           {prediction.groundTruth.year && (
                             <div className="space-y-3">
@@ -1247,20 +1233,20 @@ export default function UploadPage() {
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-2 gap-2 text-sm">
-                                <div className="bg-muted/30 p-2 rounded">
-                                  <div className="text-muted-foreground">
+                              <div className="grid grid-cols-2 gap-3 text-sm">
+                                <div className="bg-muted/30 p-3 rounded">
+                                  <div className="text-muted-foreground text-xs">
                                     Ground Truth
                                   </div>
-                                  <div className="font-semibold">
+                                  <div className="font-semibold text-lg">
                                     {prediction.groundTruth.year}
                                   </div>
                                 </div>
-                                <div className="bg-muted/30 p-2 rounded">
-                                  <div className="text-muted-foreground">
+                                <div className="bg-muted/30 p-3 rounded">
+                                  <div className="text-muted-foreground text-xs">
                                     AI Prediction
                                   </div>
-                                  <div className="font-semibold">
+                                  <div className="font-semibold text-lg">
                                     {prediction.year}
                                   </div>
                                 </div>
@@ -1323,13 +1309,13 @@ export default function UploadPage() {
                                 </div>
                               </div>
 
-                              <div className="space-y-2 text-sm">
-                                <div className="grid grid-cols-1 gap-2">
-                                  <div className="bg-muted/30 p-2 rounded">
-                                    <div className="text-muted-foreground">
+                              <div className="space-y-3 text-sm">
+                                <div className="grid grid-cols-1 gap-3">
+                                  <div className="bg-muted/30 p-3 rounded">
+                                    <div className="text-muted-foreground text-xs">
                                       Ground Truth
                                     </div>
-                                    <div className="font-mono text-xs">
+                                    <div className="font-mono text-sm">
                                       {typeof prediction.groundTruth.location
                                         .lat === "number"
                                         ? prediction.groundTruth.location.lat.toFixed(
@@ -1345,11 +1331,11 @@ export default function UploadPage() {
                                         : prediction.groundTruth.location.lng}
                                     </div>
                                   </div>
-                                  <div className="bg-muted/30 p-2 rounded">
-                                    <div className="text-muted-foreground">
+                                  <div className="bg-muted/30 p-3 rounded">
+                                    <div className="text-muted-foreground text-xs">
                                       AI Prediction
                                     </div>
-                                    <div className="font-mono text-xs">
+                                    <div className="font-mono text-sm">
                                       {typeof prediction.location.lat ===
                                       "number"
                                         ? prediction.location.lat.toFixed(4)
@@ -1374,24 +1360,6 @@ export default function UploadPage() {
                             </div>
                           )}
                         </div>
-
-                        {/* Camera Info */}
-                        {(prediction.groundTruth.make ||
-                          prediction.groundTruth.model) && (
-                          <div className="mt-4 p-3 bg-muted/20 rounded-lg">
-                            <div className="text-sm text-muted-foreground">
-                              Camera Info:
-                            </div>
-                            <div className="text-sm font-medium">
-                              {[
-                                prediction.groundTruth.make,
-                                prediction.groundTruth.model,
-                              ]
-                                .filter(Boolean)
-                                .join(" ")}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     )}
 
@@ -1399,17 +1367,19 @@ export default function UploadPage() {
                     <div className="mt-6 pt-4 border-t border-border">
                       <h4 className="font-medium mb-4 flex items-center space-x-2">
                         <Globe className="h-4 w-4" />
-                        <span>Predicted Location on Map</span>
+                        <span>Location on Map</span>
                       </h4>
                       <LazyMap prediction={prediction} />
                     </div>
 
                     {/* Reasoning */}
                     <div className="mt-4 pt-4 border-t border-border">
-                      <h4 className="font-medium mb-2">AI Reasoning</h4>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        {prediction.reasoning}
-                      </p>
+                      <h4 className="font-medium mb-3">AI Analysis</h4>
+                      <div className="bg-muted/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {prediction.reasoning}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 ) : (
