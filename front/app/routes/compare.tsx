@@ -47,10 +47,12 @@ export const links: Route.LinksFunction = () => [
 // Dynamic import for map components to avoid SSR issues
 const LazyMap = ({
   currentImage,
+  sortedPredictions,
   calculateDistance,
   imageIndex,
 }: {
   currentImage: BenchmarkResult;
+  sortedPredictions: [string, any][];
   calculateDistance: Function;
   imageIndex: number;
 }) => {
@@ -145,7 +147,7 @@ const LazyMap = ({
       currentImage.actualLocation.lng,
     ]);
 
-    Object.values(currentImage.predictions).forEach((prediction) => {
+    sortedPredictions.forEach(([, prediction]) => {
       allPoints.push([prediction.location.lat, prediction.location.lng]);
     });
 
@@ -215,86 +217,84 @@ const LazyMap = ({
         </Marker>
 
         {/* Model prediction markers and lines */}
-        {Object.entries(currentImage.predictions).map(
-          ([modelName, prediction], index) => {
-            const distance = calculateDistance(
-              prediction.location.lat,
-              prediction.location.lng,
-              currentImage.actualLocation.lat,
-              currentImage.actualLocation.lng
-            );
+        {sortedPredictions.map(([modelName, prediction], index) => {
+          const distance = calculateDistance(
+            prediction.location.lat,
+            prediction.location.lng,
+            currentImage.actualLocation.lat,
+            currentImage.actualLocation.lng
+          );
 
-            const colors = [
-              "#2A81CB",
-              "#CB2B3E",
-              "#9C2BCB",
-              "#CB9C2B",
-              "#2BCB9C",
-              "#9C2BCB",
-            ];
+          const colors = [
+            "#2A81CB",
+            "#CB2B3E",
+            "#9C2BCB",
+            "#CB9C2B",
+            "#2BCB9C",
+            "#9C2BCB",
+          ];
 
-            return (
-              <div key={modelName}>
-                {/* Line from ground truth to prediction */}
-                <Polyline
-                  positions={[
-                    [
-                      currentImage.actualLocation.lat,
-                      currentImage.actualLocation.lng,
-                    ],
-                    [prediction.location.lat, prediction.location.lng],
-                  ]}
-                  color={colors[index % colors.length]}
-                  weight={2}
-                  opacity={0.7}
-                  dashArray="5, 5"
-                />
+          return (
+            <div key={modelName}>
+              {/* Line from ground truth to prediction */}
+              <Polyline
+                positions={[
+                  [
+                    currentImage.actualLocation.lat,
+                    currentImage.actualLocation.lng,
+                  ],
+                  [prediction.location.lat, prediction.location.lng],
+                ]}
+                color={colors[index % colors.length]}
+                weight={2}
+                opacity={0.7}
+                dashArray="5, 5"
+              />
 
-                {/* Prediction marker */}
-                <Marker
-                  position={[prediction.location.lat, prediction.location.lng]}
-                  icon={modelIcons[index % modelIcons.length]}
-                >
-                  <Popup>
-                    <div className="max-w-sm">
-                      <div className="space-y-2">
-                        <div
-                          className="font-semibold"
-                          style={{ color: colors[index % colors.length] }}
-                        >
-                          {modelName}
+              {/* Prediction marker */}
+              <Marker
+                position={[prediction.location.lat, prediction.location.lng]}
+                icon={modelIcons[index % modelIcons.length]}
+              >
+                <Popup>
+                  <div className="max-w-sm">
+                    <div className="space-y-2">
+                      <div
+                        className="font-semibold"
+                        style={{ color: colors[index % colors.length] }}
+                      >
+                        {modelName}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <strong>Predicted Year:</strong> {prediction.year}
                         </div>
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          <div>
-                            <strong>Predicted Year:</strong> {prediction.year}
-                          </div>
-                          <div>
-                            <strong>Actual Year:</strong>{" "}
-                            {currentImage.actualYear}
-                          </div>
-                          <div>
-                            <strong>Distance Error:</strong> {distance} km
-                          </div>
-                          <div>
-                            <strong>Confidence:</strong>{" "}
-                            {prediction.confidence
-                              ? Math.round(prediction.confidence * 10)
-                              : "N/A"}
-                            /10
-                          </div>
+                        <div>
+                          <strong>Actual Year:</strong>{" "}
+                          {currentImage.actualYear}
                         </div>
-                        <div className="text-xs text-gray-600">
-                          {prediction.location.lat.toFixed(4)},{" "}
-                          {prediction.location.lng.toFixed(4)}
+                        <div>
+                          <strong>Distance Error:</strong> {distance} km
+                        </div>
+                        <div>
+                          <strong>Confidence:</strong>{" "}
+                          {prediction.confidence
+                            ? Math.round(prediction.confidence * 10)
+                            : "N/A"}
+                          /10
                         </div>
                       </div>
+                      <div className="text-xs text-gray-600">
+                        {prediction.location.lat.toFixed(4)},{" "}
+                        {prediction.location.lng.toFixed(4)}
+                      </div>
                     </div>
-                  </Popup>
-                </Marker>
-              </div>
-            );
-          }
-        )}
+                  </div>
+                </Popup>
+              </Marker>
+            </div>
+          );
+        })}
       </MapContainer>
     </div>
   );
@@ -331,6 +331,15 @@ export default function ComparePage() {
   }
 
   const currentImage = benchmarkData.results[currentImageIndex];
+
+  // Sort predictions by score (highest first)
+  const sortedPredictions = Object.entries(currentImage.predictions).sort(
+    ([modelA], [modelB]) => {
+      const scoreA = currentImage.scores[modelA]?.totalScore || 0;
+      const scoreB = currentImage.scores[modelB]?.totalScore || 0;
+      return scoreB - scoreA;
+    }
+  );
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % benchmarkData.results.length);
@@ -793,6 +802,7 @@ export default function ComparePage() {
                       </h4>
                       <LazyMap
                         currentImage={currentImage}
+                        sortedPredictions={sortedPredictions}
                         calculateDistance={calculateDistance}
                         imageIndex={currentImageIndex}
                       />
@@ -917,7 +927,7 @@ export default function ComparePage() {
                           )}
 
                         {/* Model prediction markers */}
-                        {Object.entries(currentImage.predictions).map(
+                        {sortedPredictions.map(
                           ([modelName, prediction], index) => {
                             if (
                               prediction.year < getVisibleRange().startYear ||
@@ -991,7 +1001,7 @@ export default function ComparePage() {
                         <div className="w-3 h-3 bg-gray-500 rounded-full"></div>
                         <span>Ground Truth</span>
                       </div>
-                      {Object.entries(currentImage.predictions).map(
+                      {sortedPredictions.map(
                         ([modelName, prediction], index) => {
                           const colors = [
                             "bg-blue-500",
@@ -1024,156 +1034,152 @@ export default function ComparePage() {
                 <h3 className="text-lg font-semibold text-foreground">
                   Model Predictions
                 </h3>
-                {Object.entries(currentImage.predictions).map(
-                  ([modelName, prediction], index) => {
-                    const yearError = Math.abs(
-                      prediction.year - currentImage.actualYear
-                    );
-                    const decadeCorrect =
-                      Math.floor(prediction.year / 10) ===
-                      Math.floor(currentImage.actualYear / 10);
-                    const distance = calculateDistance(
-                      prediction.location.lat,
-                      prediction.location.lng,
-                      currentImage.actualLocation.lat,
-                      currentImage.actualLocation.lng
-                    );
+                {sortedPredictions.map(([modelName, prediction], index) => {
+                  const yearError = Math.abs(
+                    prediction.year - currentImage.actualYear
+                  );
+                  const decadeCorrect =
+                    Math.floor(prediction.year / 10) ===
+                    Math.floor(currentImage.actualYear / 10);
+                  const distance = calculateDistance(
+                    prediction.location.lat,
+                    prediction.location.lng,
+                    currentImage.actualLocation.lat,
+                    currentImage.actualLocation.lng
+                  );
 
-                    return (
-                      <Card key={modelName} className="border-border">
-                        <CardHeader>
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-lg">
-                              {modelName}
-                            </CardTitle>
-                            <div className="flex items-center space-x-3">
-                              <div className="flex space-x-2">
-                                <Badge
-                                  variant={
-                                    distance < 50 ? "default" : "destructive"
-                                  }
-                                >
-                                  {distance < 50 ? "Location ✓" : "Location ✗"}
-                                </Badge>
-                                <Badge
-                                  variant={
-                                    decadeCorrect ? "default" : "destructive"
-                                  }
-                                >
-                                  {decadeCorrect ? "Decade ✓" : "Decade ✗"}
-                                </Badge>
+                  return (
+                    <Card key={modelName} className="border-border">
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg">{modelName}</CardTitle>
+                          <div className="flex items-center space-x-3">
+                            <div className="flex space-x-2">
+                              <Badge
+                                variant={
+                                  distance < 50 ? "default" : "destructive"
+                                }
+                              >
+                                {distance < 50 ? "Location ✓" : "Location ✗"}
+                              </Badge>
+                              <Badge
+                                variant={
+                                  decadeCorrect ? "default" : "destructive"
+                                }
+                              >
+                                {decadeCorrect ? "Decade ✓" : "Decade ✗"}
+                              </Badge>
+                            </div>
+                            <div className="text-lg font-bold text-primary">
+                              {currentImage.scores[
+                                modelName
+                              ]?.totalScore.toFixed(0)}
+                              <span className="text-sm font-normal text-muted-foreground">
+                                /10000
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {/* Geographic Prediction */}
+                          <div>
+                            <h4 className="font-semibold text-foreground mb-3 flex items-center space-x-2">
+                              <MapPin className="h-4 w-4" />
+                              <span>Geographic Prediction</span>
+                            </h4>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Distance Error:
+                                </span>
+                                <span className="font-medium">
+                                  {distance} km
+                                </span>
                               </div>
-                              <div className="text-lg font-bold text-primary">
-                                {currentImage.scores[
-                                  modelName
-                                ]?.totalScore.toFixed(0)}
-                                <span className="text-sm font-normal text-muted-foreground">
-                                  /10000
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Confidence:
+                                </span>
+                                <span className="font-medium">
+                                  {prediction.confidence
+                                    ? Math.round(prediction.confidence * 10)
+                                    : "N/A"}
+                                  /10
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Coordinates:
+                                </span>
+                                <span className="font-medium text-xs">
+                                  {prediction.location.lat.toFixed(4)},{" "}
+                                  {prediction.location.lng.toFixed(4)}
                                 </span>
                               </div>
                             </div>
                           </div>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Geographic Prediction */}
-                            <div>
-                              <h4 className="font-semibold text-foreground mb-3 flex items-center space-x-2">
-                                <MapPin className="h-4 w-4" />
-                                <span>Geographic Prediction</span>
-                              </h4>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Distance Error:
-                                  </span>
-                                  <span className="font-medium">
-                                    {distance} km
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Confidence:
-                                  </span>
-                                  <span className="font-medium">
-                                    {prediction.confidence
-                                      ? Math.round(prediction.confidence * 10)
-                                      : "N/A"}
-                                    /10
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Coordinates:
-                                  </span>
-                                  <span className="font-medium text-xs">
-                                    {prediction.location.lat.toFixed(4)},{" "}
-                                    {prediction.location.lng.toFixed(4)}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
 
-                            {/* Temporal Prediction */}
-                            <div>
-                              <h4 className="font-semibold text-foreground mb-3">
-                                Temporal Prediction
-                              </h4>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Predicted Year:
-                                  </span>
-                                  <span
-                                    className={getAccuracyColor(
-                                      decadeCorrect,
-                                      prediction.confidence
-                                    )}
-                                  >
-                                    {prediction.year}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Year Error:
-                                  </span>
-                                  <span className="font-medium">
-                                    {yearError} years
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">
-                                    Confidence:
-                                  </span>
-                                  <span className="font-medium">
-                                    {prediction.confidence
-                                      ? Math.round(prediction.confidence * 10)
-                                      : "N/A"}
-                                    /10
-                                  </span>
-                                </div>
+                          {/* Temporal Prediction */}
+                          <div>
+                            <h4 className="font-semibold text-foreground mb-3">
+                              Temporal Prediction
+                            </h4>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Predicted Year:
+                                </span>
+                                <span
+                                  className={getAccuracyColor(
+                                    decadeCorrect,
+                                    prediction.confidence
+                                  )}
+                                >
+                                  {prediction.year}
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Year Error:
+                                </span>
+                                <span className="font-medium">
+                                  {yearError} years
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">
+                                  Confidence:
+                                </span>
+                                <span className="font-medium">
+                                  {prediction.confidence
+                                    ? Math.round(prediction.confidence * 10)
+                                    : "N/A"}
+                                  /10
+                                </span>
                               </div>
                             </div>
                           </div>
+                        </div>
 
-                          {/* Reasoning */}
-                          {prediction.reasoning && (
-                            <div className="mt-4 p-3 bg-muted/30 rounded-lg">
-                              <h5 className="font-medium text-foreground mb-2">
-                                Model Reasoning:
-                              </h5>
-                              <div className="text-sm text-muted-foreground prose prose-sm max-w-none prose-neutral dark:prose-invert">
-                                <ReactMarkdown>
-                                  {prediction.reasoning}
-                                </ReactMarkdown>
-                              </div>
+                        {/* Reasoning */}
+                        {prediction.reasoning && (
+                          <div className="mt-4 p-3 bg-muted/30 rounded-lg">
+                            <h5 className="font-medium text-foreground mb-2">
+                              Model Reasoning:
+                            </h5>
+                            <div className="text-sm text-muted-foreground prose prose-sm max-w-none prose-neutral dark:prose-invert">
+                              <ReactMarkdown>
+                                {prediction.reasoning}
+                              </ReactMarkdown>
                             </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  }
-                )}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -1190,79 +1196,73 @@ export default function ComparePage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {Object.entries(currentImage.predictions).map(
-                ([modelName, prediction]) => {
-                  const decadeCorrect =
-                    Math.floor(prediction.year / 10) ===
-                    Math.floor(currentImage.actualYear / 10);
-                  const yearError = Math.abs(
-                    prediction.year - currentImage.actualYear
-                  );
-                  const distance = calculateDistance(
-                    prediction.location.lat,
-                    prediction.location.lng,
-                    currentImage.actualLocation.lat,
-                    currentImage.actualLocation.lng
-                  );
+              {sortedPredictions.map(([modelName, prediction]) => {
+                const decadeCorrect =
+                  Math.floor(prediction.year / 10) ===
+                  Math.floor(currentImage.actualYear / 10);
+                const yearError = Math.abs(
+                  prediction.year - currentImage.actualYear
+                );
+                const distance = calculateDistance(
+                  prediction.location.lat,
+                  prediction.location.lng,
+                  currentImage.actualLocation.lat,
+                  currentImage.actualLocation.lng
+                );
 
-                  return (
-                    <div
-                      key={modelName}
-                      className="text-center p-4 bg-muted/20 rounded-lg"
-                    >
-                      <h4 className="font-semibold text-foreground mb-3">
-                        {modelName}
-                      </h4>
-                      <div className="space-y-2">
-                        <div className="flex justify-center mb-2">
-                          <div className="text-xl font-bold text-primary">
-                            {currentImage.scores[modelName]?.totalScore.toFixed(
-                              0
-                            )}
-                            <span className="text-sm font-normal text-muted-foreground">
-                              /10000
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            Location:
+                return (
+                  <div
+                    key={modelName}
+                    className="text-center p-4 bg-muted/20 rounded-lg"
+                  >
+                    <h4 className="font-semibold text-foreground mb-3">
+                      {modelName}
+                    </h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-center mb-2">
+                        <div className="text-xl font-bold text-primary">
+                          {currentImage.scores[modelName]?.totalScore.toFixed(
+                            0
+                          )}
+                          <span className="text-sm font-normal text-muted-foreground">
+                            /10000
                           </span>
-                          <span
-                            className={
-                              distance < 50 ? "text-green-600" : "text-red-600"
-                            }
-                          >
-                            {distance < 50 ? "Close" : "Far"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Decade:</span>
-                          <span
-                            className={
-                              decadeCorrect ? "text-green-600" : "text-red-600"
-                            }
-                          >
-                            {decadeCorrect ? "Correct" : "Incorrect"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            Year Error:
-                          </span>
-                          <span className="font-medium">{yearError}y</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            Distance:
-                          </span>
-                          <span className="font-medium">{distance}km</span>
                         </div>
                       </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Location:</span>
+                        <span
+                          className={
+                            distance < 50 ? "text-green-600" : "text-red-600"
+                          }
+                        >
+                          {distance < 50 ? "Close" : "Far"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Decade:</span>
+                        <span
+                          className={
+                            decadeCorrect ? "text-green-600" : "text-red-600"
+                          }
+                        >
+                          {decadeCorrect ? "Correct" : "Incorrect"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Year Error:
+                        </span>
+                        <span className="font-medium">{yearError}y</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Distance:</span>
+                        <span className="font-medium">{distance}km</span>
+                      </div>
                     </div>
-                  );
-                }
-              )}
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
