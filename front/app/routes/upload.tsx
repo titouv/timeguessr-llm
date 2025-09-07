@@ -959,15 +959,16 @@ export default function UploadPage() {
           {/* Header */}
           <div className="text-center mb-12">
             <Badge variant="secondary" className="mb-4">
-              AI Prediction Tool
+              #1 Benchmark Model
             </Badge>
             <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
               Upload Your Image
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Upload any historical or contemporary image and let our AI predict
-              when and where it was taken. Powered by Google Gemini 2.5 Pro with
-              intelligent caching.
+              when and where it was taken. Powered by{" "}
+              <strong>Google Gemini 2.5 Pro</strong> - the #1 performing model
+              in our comprehensive benchmark with intelligent caching.
             </p>
           </div>
 
@@ -1132,7 +1133,7 @@ export default function UploadPage() {
                   <span>AI Prediction</span>
                 </CardTitle>
                 <CardDescription>
-                  Analysis results from Gemini 2.5 Pro
+                  Analysis results from Gemini 2.5 Pro - #1 benchmark performer
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1398,12 +1399,14 @@ export default function UploadPage() {
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-border">
               <CardHeader>
-                <CardTitle className="text-lg">Advanced AI Model</CardTitle>
+                <CardTitle className="text-lg">
+                  #1 Benchmark Performer
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Powered by Google Gemini 2.5 Pro, one of the most advanced
-                  multimodal AI models available.
+                  Powered by Google Gemini 2.5 Pro, the top-performing model in
+                  our comprehensive benchmark with the highest accuracy scores.
                 </p>
               </CardContent>
             </Card>
