@@ -1056,15 +1056,19 @@ export default function ComparePage() {
                           <div className="flex items-center space-x-3">
                             <div className="flex space-x-2">
                               <Badge
-                                variant={
-                                  distance < 50 ? "default" : "destructive"
+                                className={
+                                  distance < 50
+                                    ? "bg-green-100 text-green-800 border-green-200 hover:bg-green-200"
+                                    : "bg-red-100 text-red-800 border-red-200 hover:bg-red-200"
                                 }
                               >
                                 {distance < 50 ? "Location ✓" : "Location ✗"}
                               </Badge>
                               <Badge
-                                variant={
-                                  decadeCorrect ? "default" : "destructive"
+                                className={
+                                  decadeCorrect
+                                    ? "bg-green-100 text-green-800 border-green-200 hover:bg-green-200"
+                                    : "bg-red-100 text-red-800 border-red-200 hover:bg-red-200"
                                 }
                               >
                                 {decadeCorrect ? "Decade ✓" : "Decade ✗"}
