@@ -184,7 +184,7 @@ const LazyMap = ({
   const mapSettings = calculateMapSettings();
 
   return (
-    <div className="h-80 w-full rounded-lg overflow-hidden border">
+    <div className="h-80 w-full rounded-lg overflow-hidden border relative z-0">
       <MapContainer
         key={imageIndex}
         center={mapSettings.center}
@@ -533,7 +533,7 @@ export default function ComparePage() {
     const bounds = L.latLngBounds(allPoints);
 
     return (
-      <div className="h-32 w-full rounded-lg overflow-hidden border">
+      <div className="h-32 w-full rounded-lg overflow-hidden border relative z-0">
         <MapContainer
           bounds={bounds}
           zoom={2}
