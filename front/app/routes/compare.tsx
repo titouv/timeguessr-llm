@@ -593,7 +593,7 @@ export default function ComparePage() {
         <div className="space-y-4 mb-8">
           {/* Main Navigation */}
           <Card className="border-border">
-            <CardContent className="py-4 space-y-3">
+            <CardContent className="space-y-3">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center space-x-2">
                   <Button variant="outline" size="sm" onClick={prevImage}>
@@ -608,6 +608,9 @@ export default function ComparePage() {
                     Next
                     <ChevronRight className="h-4 w-4" />
                   </Button>
+                </div>
+                <div className="text-xs text-muted-foreground/50 text-center">
+                  Use arrow keys or space to navigate
                 </div>
                 <div className="flex items-center space-x-2">
                   <Button
@@ -637,9 +640,6 @@ export default function ComparePage() {
                     Last
                   </Button>
                 </div>
-              </div>
-              <div className="text-xs text-muted-foreground/50 text-center">
-                Use arrow keys or space to navigate
               </div>
             </CardContent>
           </Card>
