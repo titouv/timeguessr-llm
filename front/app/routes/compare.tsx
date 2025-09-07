@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   Card,
   CardContent,
@@ -26,11 +27,8 @@ import {
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { Route } from "./+types/compare";
-import type {
-  BenchmarkData,
-  BenchmarkResult,
-  LLMPrediction,
-} from "../../src/types";
+import type { BenchmarkData } from "~/lib/types";
+import type { BenchmarkResult, LLMPrediction } from "../../src/types";
 import { getBenchmarkData } from "~/lib/data";
 import { useLoaderData, useRouteLoaderData } from "react-router";
 
@@ -76,7 +74,7 @@ const LazyMap = ({
           shadowUrl:
             "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
         });
-      },
+      }
     );
   }, []);
 
@@ -223,7 +221,7 @@ const LazyMap = ({
               prediction.location.lat,
               prediction.location.lng,
               currentImage.actualLocation.lat,
-              currentImage.actualLocation.lng,
+              currentImage.actualLocation.lng
             );
 
             const colors = [
@@ -295,7 +293,7 @@ const LazyMap = ({
                 </Marker>
               </div>
             );
-          },
+          }
         )}
       </MapContainer>
     </div>
@@ -341,14 +339,13 @@ export default function ComparePage() {
   const prevImage = () => {
     setCurrentImageIndex(
       (prev) =>
-        (prev - 1 + benchmarkData.results.length) %
-        benchmarkData.results.length,
+        (prev - 1 + benchmarkData.results.length) % benchmarkData.results.length
     );
   };
 
   const goToRandomImage = () => {
     const randomIndex = Math.floor(
-      Math.random() * benchmarkData.results.length,
+      Math.random() * benchmarkData.results.length
     );
     setCurrentImageIndex(randomIndex);
   };
@@ -401,7 +398,7 @@ export default function ComparePage() {
     lat1: number,
     lng1: number,
     lat2: number,
-    lng2: number,
+    lng2: number
   ) => {
     const R = 6371; // Earth's radius in km
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -490,7 +487,7 @@ export default function ComparePage() {
             shadowUrl:
               "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
           });
-        },
+        }
       );
     }, []);
 
@@ -512,7 +509,7 @@ export default function ComparePage() {
         [result.actualLocation.lat, result.actualLocation.lng] as [
           number,
           number,
-        ],
+        ]
     );
     const bounds = L.latLngBounds(allPoints);
 
@@ -868,15 +865,20 @@ export default function ComparePage() {
                             const { startYear, endYear } = getVisibleRange();
                             const range = endYear - startYear;
                             const bars = [] as any[];
-                            for (let year = Math.ceil(startYear / 5) * 5; year <= Math.floor(endYear / 5) * 5; year += 5) {
-                              const percentage = ((year - startYear) / range) * 100;
+                            for (
+                              let year = Math.ceil(startYear / 5) * 5;
+                              year <= Math.floor(endYear / 5) * 5;
+                              year += 5
+                            ) {
+                              const percentage =
+                                ((year - startYear) / range) * 100;
                               bars.push(
                                 <div
                                   key={year}
                                   className="absolute w-px bg-gray-300 opacity-30 h-8"
                                   style={{ left: `${percentage}%` }}
                                   title={`${year}`}
-                                />,
+                                />
                               );
                             }
                             return bars;
@@ -887,17 +889,23 @@ export default function ComparePage() {
                         <div className="absolute top-20 left-0 right-0 flex justify-between text-xs text-gray-500">
                           {Array.from({ length: 6 }, (_, i) => {
                             const { startYear, endYear } = getVisibleRange();
-                            const year = Math.round(startYear + (endYear - startYear) * (i / 5));
+                            const year = Math.round(
+                              startYear + (endYear - startYear) * (i / 5)
+                            );
                             return <span key={i}>{year}</span>;
                           })}
                         </div>
 
                         {/* Ground truth marker */}
-                        {currentImage.actualYear >= getVisibleRange().startYear &&
-                          currentImage.actualYear <= getVisibleRange().endYear && (
+                        {currentImage.actualYear >=
+                          getVisibleRange().startYear &&
+                          currentImage.actualYear <=
+                            getVisibleRange().endYear && (
                             <div
                               className="absolute top-2 transform -translate-x-1/2 z-10"
-                              style={{ left: `${yearToPercentage(currentImage.actualYear)}%` }}
+                              style={{
+                                left: `${yearToPercentage(currentImage.actualYear)}%`,
+                              }}
                             >
                               <div className="flex flex-col items-center">
                                 <div className="bg-gray-500 text-white text-xs px-2 py-1 rounded shadow-sm mb-1 whitespace-nowrap">
@@ -909,61 +917,14 @@ export default function ComparePage() {
                           )}
 
                         {/* Model prediction markers */}
-                        {Object.entries(currentImage.predictions).map(([modelName, prediction], index) => {
-                          if (prediction.year < getVisibleRange().startYear || prediction.year > getVisibleRange().endYear) {
-                            return null;
-                          }
-                          const colors = [
-                            "bg-blue-500",
-                            "bg-red-500",
-                            "bg-purple-500",
-                            "bg-yellow-500",
-                            "bg-pink-500",
-                            "bg-indigo-500",
-                          ];
-                          const colorClass = colors[index % colors.length];
-                          const yearError = Math.abs(prediction.year - currentImage.actualYear);
-                          return (
-                            <div
-                              key={modelName}
-                              className="absolute top-12 transform -translate-x-1/2"
-                              style={{ left: `${yearToPercentage(prediction.year)}%` }}
-                              onMouseEnter={() => setHoveredModel(modelName)}
-                              onMouseLeave={() => setHoveredModel(null)}
-                            >
-                              <div className="flex flex-col items-center">
-                                <div className={`w-3 h-3 ${colorClass} rounded-full border border-white shadow-sm hover:scale-125 transition-transform cursor-pointer`}></div>
-                                {hoveredModel === modelName && (
-                                  <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded shadow-lg mt-1 whitespace-nowrap z-20">
-                                    <div className="font-semibold">{modelName}</div>
-                                    <div className="text-center">
-                                      {prediction.year}{" "}
-                                      <span className={yearError <= 10 ? "text-green-400" : yearError <= 25 ? "text-yellow-400" : "text-red-400"}>
-                                        ±{yearError}y
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                    {/* Legend */}
-                    <div className="bg-muted/20 p-3 rounded-lg">
-                      <div className="text-sm font-semibold mb-2">
-                        Legend (Map & Timeline)
-                      </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                        <div className="flex items-center space-x-2">
-                          <div className="w-3 h-3 bg-gray-500 rounded-full"></div>
-                          <span>Ground Truth</span>
-                        </div>
                         {Object.entries(currentImage.predictions).map(
                           ([modelName, prediction], index) => {
+                            if (
+                              prediction.year < getVisibleRange().startYear ||
+                              prediction.year > getVisibleRange().endYear
+                            ) {
+                              return null;
+                            }
                             const colors = [
                               "bg-blue-500",
                               "bg-red-500",
@@ -972,21 +933,89 @@ export default function ComparePage() {
                               "bg-pink-500",
                               "bg-indigo-500",
                             ];
+                            const colorClass = colors[index % colors.length];
+                            const yearError = Math.abs(
+                              prediction.year - currentImage.actualYear
+                            );
                             return (
                               <div
                                 key={modelName}
-                                className="flex items-center space-x-2"
+                                className="absolute top-12 transform -translate-x-1/2"
+                                style={{
+                                  left: `${yearToPercentage(prediction.year)}%`,
+                                }}
+                                onMouseEnter={() => setHoveredModel(modelName)}
+                                onMouseLeave={() => setHoveredModel(null)}
                               >
-                                <div
-                                  className={`w-3 h-3 ${colors[index % colors.length]} rounded-full`}
-                                ></div>
-                                <span className="truncate">{modelName}</span>
+                                <div className="flex flex-col items-center">
+                                  <div
+                                    className={`w-3 h-3 ${colorClass} rounded-full border border-white shadow-sm hover:scale-125 transition-transform cursor-pointer`}
+                                  ></div>
+                                  {hoveredModel === modelName && (
+                                    <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded shadow-lg mt-1 whitespace-nowrap z-20">
+                                      <div className="font-semibold">
+                                        {modelName}
+                                      </div>
+                                      <div className="text-center">
+                                        {prediction.year}{" "}
+                                        <span
+                                          className={
+                                            yearError <= 10
+                                              ? "text-green-400"
+                                              : yearError <= 25
+                                                ? "text-yellow-400"
+                                                : "text-red-400"
+                                          }
+                                        >
+                                          ±{yearError}y
+                                        </span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             );
-                          },
+                          }
                         )}
                       </div>
                     </div>
+                  </div>
+
+                  {/* Legend */}
+                  <div className="bg-muted/20 p-3 rounded-lg">
+                    <div className="text-sm font-semibold mb-2">
+                      Legend (Map & Timeline)
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-3 h-3 bg-gray-500 rounded-full"></div>
+                        <span>Ground Truth</span>
+                      </div>
+                      {Object.entries(currentImage.predictions).map(
+                        ([modelName, prediction], index) => {
+                          const colors = [
+                            "bg-blue-500",
+                            "bg-red-500",
+                            "bg-purple-500",
+                            "bg-yellow-500",
+                            "bg-pink-500",
+                            "bg-indigo-500",
+                          ];
+                          return (
+                            <div
+                              key={modelName}
+                              className="flex items-center space-x-2"
+                            >
+                              <div
+                                className={`w-3 h-3 ${colors[index % colors.length]} rounded-full`}
+                              ></div>
+                              <span className="truncate">{modelName}</span>
+                            </div>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -998,7 +1027,7 @@ export default function ComparePage() {
                 {Object.entries(currentImage.predictions).map(
                   ([modelName, prediction], index) => {
                     const yearError = Math.abs(
-                      prediction.year - currentImage.actualYear,
+                      prediction.year - currentImage.actualYear
                     );
                     const decadeCorrect =
                       Math.floor(prediction.year / 10) ===
@@ -1007,7 +1036,7 @@ export default function ComparePage() {
                       prediction.location.lat,
                       prediction.location.lng,
                       currentImage.actualLocation.lat,
-                      currentImage.actualLocation.lng,
+                      currentImage.actualLocation.lng
                     );
 
                     return (
@@ -1088,7 +1117,7 @@ export default function ComparePage() {
                                   <span
                                     className={getAccuracyColor(
                                       decadeCorrect,
-                                      prediction.confidence,
+                                      prediction.confidence
                                     )}
                                   >
                                     {prediction.year}
@@ -1123,15 +1152,17 @@ export default function ComparePage() {
                               <h5 className="font-medium text-foreground mb-2">
                                 Model Reasoning:
                               </h5>
-                              <p className="text-sm text-muted-foreground italic">
-                                "{prediction.reasoning}"
-                              </p>
+                              <div className="text-sm text-muted-foreground prose prose-sm max-w-none prose-neutral dark:prose-invert">
+                                <ReactMarkdown>
+                                  {prediction.reasoning}
+                                </ReactMarkdown>
+                              </div>
                             </div>
                           )}
                         </CardContent>
                       </Card>
                     );
-                  },
+                  }
                 )}
               </div>
             </div>
@@ -1155,13 +1186,13 @@ export default function ComparePage() {
                     Math.floor(prediction.year / 10) ===
                     Math.floor(currentImage.actualYear / 10);
                   const yearError = Math.abs(
-                    prediction.year - currentImage.actualYear,
+                    prediction.year - currentImage.actualYear
                   );
                   const distance = calculateDistance(
                     prediction.location.lat,
                     prediction.location.lng,
                     currentImage.actualLocation.lat,
-                    currentImage.actualLocation.lng,
+                    currentImage.actualLocation.lng
                   );
 
                   return (
@@ -1210,7 +1241,7 @@ export default function ComparePage() {
                       </div>
                     </div>
                   );
-                },
+                }
               )}
             </div>
           </CardContent>
