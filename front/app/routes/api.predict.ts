@@ -1,11 +1,16 @@
 import { google } from "@ai-sdk/google";
 import { LLMProvider } from "../../src/llm";
 import { type ModelConfig } from "../../src/types";
+import { cacheMiddleware } from "src/cache-middleware";
+import { wrapLanguageModel } from "ai";
 
 // Configure Gemini 2.5 Pro model (without caching for browser compatibility)
 const geminiModel: ModelConfig = {
   name: "google/gemini-2.5-pro",
-  llm: google("gemini-2.5-pro"),
+  llm: wrapLanguageModel({
+    model: google("gemini-2.5-pro"),
+    middleware: cacheMiddleware,
+  }),
 };
 
 const llmProvider = new LLMProvider(geminiModel);
