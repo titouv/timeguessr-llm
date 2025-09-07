@@ -24,6 +24,8 @@ export const cacheMiddleware: LanguageModelV2Middleware = {
     const cacheKey = getCacheKey({ params, model });
     console.log("cacheKey for generation of model", model, cacheKey);
 
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+
     const cached = (await storage.getItem(cacheKey)) as Awaited<
       ReturnType<LanguageModelV2["doGenerate"]>
     > | null;

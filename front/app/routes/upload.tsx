@@ -29,6 +29,7 @@ import {
   CheckCircle,
   XCircle,
   Target,
+  Loader2,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import exifr from "exifr";
@@ -539,6 +540,224 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
   );
 };
 
+// Prediction Loader Component
+const PredictionLoader = ({ step }: { step: string }) => {
+  console.log("🎯 PredictionLoader rendering with step:", step);
+
+  const steps = [
+    { label: "Uploading image...", icon: Upload, duration: 1000 },
+    { label: "Analyzing image content...", icon: Brain, duration: 2000 },
+    { label: "Processing metadata...", icon: ImageIcon, duration: 1500 },
+    {
+      label: "Generating location prediction...",
+      icon: MapPin,
+      duration: 2000,
+    },
+    { label: "Finalizing results...", icon: CheckCircle, duration: 1000 },
+  ];
+
+  const currentStepIndex = steps.findIndex((s) => s.label === step);
+  const progress = ((currentStepIndex + 1) / steps.length) * 100;
+
+  console.log(
+    `📊 Current step index: ${currentStepIndex}, Progress: ${progress}%`
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Progress Bar */}
+      <div className="space-y-2">
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">AI Analysis Progress</span>
+          <span className="text-primary font-medium">
+            {Math.round(progress)}%
+          </span>
+        </div>
+        <div className="w-full bg-muted rounded-full h-2">
+          <div
+            className="bg-primary h-2 rounded-full transition-all duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Step Indicators */}
+      <div className="space-y-3">
+        {steps.map((stepConfig, index) => {
+          const IconComponent = stepConfig.icon;
+          const isActive = index === currentStepIndex;
+          const isCompleted = index < currentStepIndex;
+          const isPending = index > currentStepIndex;
+
+          return (
+            <div
+              key={stepConfig.label}
+              className={`flex items-center space-x-3 p-3 rounded-lg transition-all duration-300 ${
+                isActive
+                  ? "bg-primary/10 border border-primary/20"
+                  : isCompleted
+                    ? "bg-green-50 border border-green-200"
+                    : "bg-muted/20"
+              }`}
+            >
+              <div
+                className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : isCompleted
+                      ? "bg-green-500 text-white"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isActive ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : isCompleted ? (
+                  <CheckCircle className="w-4 h-4" />
+                ) : (
+                  <IconComponent className="w-4 h-4" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p
+                  className={`text-sm font-medium transition-colors duration-300 ${
+                    isActive
+                      ? "text-primary"
+                      : isCompleted
+                        ? "text-green-700"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {stepConfig.label}
+                </p>
+                <div className="h-4 flex items-center mt-1">
+                  <p
+                    className={`text-xs transition-all duration-300 ${
+                      isActive
+                        ? "text-muted-foreground opacity-100"
+                        : "text-muted-foreground opacity-0"
+                    }`}
+                  >
+                    This may take a few seconds...
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Estimated Time */}
+      <div className="text-center">
+        <p className="text-xs text-muted-foreground">
+          Estimated completion: {Math.max(1, 5 - currentStepIndex)} more seconds
+        </p>
+      </div>
+    </div>
+  );
+};
+
+// Prediction Results Skeleton Component
+const PredictionSkeleton = () => {
+  return (
+    <div className="space-y-6 animate-pulse">
+      {/* Year Prediction Skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <div className="h-5 w-5 bg-muted rounded"></div>
+          <div className="h-5 w-24 bg-muted rounded"></div>
+        </div>
+        <div className="text-right">
+          <div className="h-8 w-16 bg-muted rounded mb-2"></div>
+          <div className="h-6 w-20 bg-muted rounded"></div>
+        </div>
+      </div>
+
+      {/* Location Prediction Skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <div className="h-5 w-5 bg-muted rounded"></div>
+          <div className="h-5 w-32 bg-muted rounded"></div>
+        </div>
+        <div className="text-right">
+          <div className="h-5 w-32 bg-muted rounded"></div>
+        </div>
+      </div>
+
+      {/* Processing Time Skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <div className="h-5 w-5 bg-muted rounded"></div>
+          <div className="h-5 w-32 bg-muted rounded"></div>
+        </div>
+        <div className="text-right">
+          <div className="h-5 w-16 bg-muted rounded"></div>
+        </div>
+      </div>
+
+      {/* Ground Truth Section Skeleton */}
+      <div className="mt-6 pt-4 border-t border-border">
+        <div className="flex items-center space-x-2 mb-4">
+          <div className="h-4 w-4 bg-muted rounded"></div>
+          <div className="h-4 w-48 bg-muted rounded"></div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Year Comparison Skeleton */}
+          <div className="space-y-3">
+            <div className="h-4 w-32 bg-muted rounded"></div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="h-4 w-20 bg-muted rounded mb-2"></div>
+                <div className="h-6 w-12 bg-muted rounded"></div>
+              </div>
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="h-4 w-24 bg-muted rounded mb-2"></div>
+                <div className="h-6 w-12 bg-muted rounded"></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Location Comparison Skeleton */}
+          <div className="space-y-3">
+            <div className="h-4 w-36 bg-muted rounded"></div>
+            <div className="space-y-2">
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="h-4 w-16 bg-muted rounded mb-2"></div>
+                <div className="h-4 w-24 bg-muted rounded"></div>
+              </div>
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="h-4 w-20 bg-muted rounded mb-2"></div>
+                <div className="h-4 w-24 bg-muted rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Map Section Skeleton */}
+      <div className="mt-6 pt-4 border-t border-border">
+        <div className="flex items-center space-x-2 mb-4">
+          <div className="h-4 w-4 bg-muted rounded"></div>
+          <div className="h-4 w-40 bg-muted rounded"></div>
+        </div>
+        <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center">
+          <div className="text-muted-foreground">Loading map...</div>
+        </div>
+      </div>
+
+      {/* Reasoning Skeleton */}
+      <div className="mt-4 pt-4 border-t border-border">
+        <div className="h-5 w-24 bg-muted rounded mb-2"></div>
+        <div className="space-y-2">
+          <div className="h-4 w-full bg-muted rounded"></div>
+          <div className="h-4 w-3/4 bg-muted rounded"></div>
+          <div className="h-4 w-1/2 bg-muted rounded"></div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default function UploadPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -546,6 +765,17 @@ export default function UploadPage() {
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [groundTruth, setGroundTruth] = useState<GroundTruth | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadingStep, setLoadingStep] = useState<string>("");
+  const loadingStepRef = useRef<string>("");
+
+  // Custom setter for loadingStep with logging
+  const setLoadingStepWithLog = (step: string) => {
+    console.log(
+      `🔄 Loading step changed: "${loadingStepRef.current}" -> "${step}"`
+    );
+    loadingStepRef.current = step;
+    setLoadingStep(step);
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (file: File) => {
@@ -600,19 +830,71 @@ export default function UploadPage() {
 
     setIsUploading(true);
     setError(null);
+    setPrediction(null);
 
     try {
+      // Start with uploading step
+      setLoadingStepWithLog("Uploading image...");
+      console.log("🚀 Starting upload process");
+
       const formData = new FormData();
       formData.append("image", selectedFile);
 
+      // Track start time for progress estimation
+      const startTime = Date.now();
+      console.log("⏰ Start time:", startTime);
+
+      // Update steps based on elapsed time with better timing for 10-second generation
+      const updateSteps = () => {
+        const elapsed = Date.now() - startTime;
+        console.log(
+          `🔄 Interval check - Elapsed: ${elapsed}ms, Current step: "${loadingStepRef.current}"`
+        );
+
+        if (elapsed > 800 && loadingStepRef.current === "Uploading image...") {
+          console.log("📤 Step 1 -> Step 2: Uploading -> Analyzing");
+          setLoadingStepWithLog("Analyzing image content...");
+        } else if (
+          elapsed > 2000 &&
+          loadingStepRef.current === "Analyzing image content..."
+        ) {
+          console.log("🧠 Step 2 -> Step 3: Analyzing -> Processing");
+          setLoadingStepWithLog("Processing metadata...");
+        } else if (
+          elapsed > 4000 &&
+          loadingStepRef.current === "Processing metadata..."
+        ) {
+          console.log("📷 Step 3 -> Step 4: Processing -> Generating");
+          setLoadingStepWithLog("Generating location prediction...");
+        } else if (
+          elapsed > 7000 &&
+          loadingStepRef.current === "Generating location prediction..."
+        ) {
+          console.log("📍 Step 4 -> Step 5: Generating -> Finalizing");
+          setLoadingStepWithLog("Finalizing results...");
+        }
+      };
+
+      // Start step updates with more frequent checks
+      const stepInterval = setInterval(updateSteps, 300);
+      console.log("⏳ Started interval with ID:", stepInterval);
+
+      console.log("📡 Making API request...");
       const response = await fetch("/api/predict", {
         method: "POST",
         body: formData,
       });
 
+      console.log("✅ API response received");
+      clearInterval(stepInterval);
+      console.log("🛑 Cleared interval");
+
       if (!response.ok) {
         throw new Error(`Upload failed: ${response.statusText}`);
       }
+
+      // Update to finalizing step (in case we haven't reached it yet)
+      setLoadingStepWithLog("Finalizing results...");
 
       const aiPrediction = await response.json();
 
@@ -644,6 +926,15 @@ export default function UploadPage() {
       console.error("Upload error:", err);
     } finally {
       setIsUploading(false);
+      setLoadingStepWithLog("");
+      // Clear any remaining intervals
+      if (typeof window !== "undefined") {
+        const highestId = window.setTimeout(() => {}, 0);
+        for (let i = 0; i <= highestId; i++) {
+          window.clearTimeout(i);
+          window.clearInterval(i);
+        }
+      }
     }
   };
 
@@ -845,7 +1136,13 @@ export default function UploadPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {prediction ? (
+                {isUploading && loadingStep ? (
+                  loadingStep === "Finalizing results..." ? (
+                    <PredictionSkeleton />
+                  ) : (
+                    <PredictionLoader step={loadingStep} />
+                  )
+                ) : prediction ? (
                   <div className="space-y-6">
                     {/* Year Prediction */}
                     <div className="flex items-center justify-between">
