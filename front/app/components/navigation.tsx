@@ -18,7 +18,7 @@ export function Navigation({ currentPage }: NavigationProps) {
     { name: "Dataset", href: "/data" },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Compare Models", href: "/compare" },
-    { name: "Predict Time & Location", href: "/upload", main: true },
+    { name: "Predict Your Own Image", href: "/upload", main: true },
   ];
 
   return (
