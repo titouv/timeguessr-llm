@@ -1295,7 +1295,7 @@ export default function ComparePage() {
 
       {/* Full Screen Image Modal */}
       <Dialog open={showFullScreenImage} onOpenChange={setShowFullScreenImage}>
-        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0">
+        <DialogContent className="p-0 sm:max-w-3xl">
           <DialogHeader className="p-6 pb-0">
             <DialogTitle className="text-center">
               {currentImage.actualCountry} ({currentImage.actualYear})
@@ -1306,7 +1306,7 @@ export default function ComparePage() {
               <img
                 src={currentImage.imageUrl}
                 alt="Full screen test image"
-                className="max-w-full max-h-full object-contain"
+                className="w-full h-full object-contain"
                 style={{ imageRendering: "auto" }}
               />
             </div>
