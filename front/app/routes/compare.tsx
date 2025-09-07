@@ -1046,21 +1046,31 @@ export default function ComparePage() {
                             <CardTitle className="text-lg">
                               {modelName}
                             </CardTitle>
-                            <div className="flex space-x-2">
-                              <Badge
-                                variant={
-                                  distance < 50 ? "default" : "destructive"
-                                }
-                              >
-                                {distance < 50 ? "Location ✓" : "Location ✗"}
-                              </Badge>
-                              <Badge
-                                variant={
-                                  decadeCorrect ? "default" : "destructive"
-                                }
-                              >
-                                {decadeCorrect ? "Decade ✓" : "Decade ✗"}
-                              </Badge>
+                            <div className="flex items-center space-x-3">
+                              <div className="flex space-x-2">
+                                <Badge
+                                  variant={
+                                    distance < 50 ? "default" : "destructive"
+                                  }
+                                >
+                                  {distance < 50 ? "Location ✓" : "Location ✗"}
+                                </Badge>
+                                <Badge
+                                  variant={
+                                    decadeCorrect ? "default" : "destructive"
+                                  }
+                                >
+                                  {decadeCorrect ? "Decade ✓" : "Decade ✗"}
+                                </Badge>
+                              </div>
+                              <div className="text-lg font-bold text-primary">
+                                {currentImage.scores[
+                                  modelName
+                                ]?.totalScore.toFixed(0)}
+                                <span className="text-sm font-normal text-muted-foreground">
+                                  /10000
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </CardHeader>
@@ -1204,6 +1214,16 @@ export default function ComparePage() {
                         {modelName}
                       </h4>
                       <div className="space-y-2">
+                        <div className="flex justify-center mb-2">
+                          <div className="text-xl font-bold text-primary">
+                            {currentImage.scores[modelName]?.totalScore.toFixed(
+                              0
+                            )}
+                            <span className="text-sm font-normal text-muted-foreground">
+                              /10000
+                            </span>
+                          </div>
+                        </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
                             Location:
