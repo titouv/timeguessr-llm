@@ -85,9 +85,17 @@ export default function DataPage() {
           </h1>
           <p className="text-xl text-muted-foreground leading-relaxed">
             A carefully curated collection of {datasetInfo.totalNumberOfImages}{" "}
-            images from TimeGuessr spanning {datasetInfo.totalNumberOfCountries}{" "}
-            countries and {datasetInfo.maxYear - datasetInfo.minYear + 1} years
-            of history.
+            images scraped from the original TimeGuessr game (
+            <a
+              href="https://timeguessr.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              https://timeguessr.com/
+            </a>
+            ) spanning {datasetInfo.totalNumberOfCountries} countries and{" "}
+            {datasetInfo.maxYear - datasetInfo.minYear + 1} years of history.
           </p>
         </div>
 
@@ -148,15 +156,91 @@ export default function DataPage() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground leading-relaxed">
-                Our dataset is meticulously curated from the TimeGuessr game
-                platform, providing comprehensive coverage of global geography
-                and historical periods. Images are sourced from TimeGuessr's
+                Our dataset is directly scraped from the original TimeGuessr
+                game platform (
+                <a
+                  href="https://timeguessr.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  https://timeguessr.com/
+                </a>
+                ), providing comprehensive coverage of global geography and
+                historical periods. Images are sourced from TimeGuessr's
                 extensive collection of public archives, historical collections,
                 and contemporary photography, ensuring diverse representation of
                 architectural styles, cultural contexts, and technological eras.
                 Each image is manually verified for accuracy and annotated with
                 precise geographic coordinates and temporal metadata.
               </p>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Dataset Citation */}
+        <section className="mb-16">
+          <h2 className="text-2xl font-bold text-foreground mb-6">
+            Dataset Citation
+          </h2>
+
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle>Cite This Dataset</CardTitle>
+              <CardDescription>
+                Please cite this dataset in your research and publications
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-muted/30 p-6 rounded-lg mb-4">
+                <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-mono">
+                  {`@misc{titouan_v_2025,
+	author       = { Titouan V },
+	title        = { timeguessr (Revision 14734a5) },
+	year         = 2025,
+	url          = { https://huggingface.co/datasets/titouv/timeguessr },
+	doi          = { 10.57967/hf/6436 },
+	publisher    = { Hugging Face }
+}`}
+                </pre>
+              </div>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  <strong>Dataset URL:</strong>{" "}
+                  <a
+                    href="https://huggingface.co/datasets/titouv/timeguessr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    https://huggingface.co/datasets/titouv/timeguessr
+                  </a>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <strong>DOI:</strong>{" "}
+                  <a
+                    href="https://doi.org/10.57967/hf/6436"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    10.57967/hf/6436
+                  </a>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <strong>Publisher:</strong> Hugging Face
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <strong>Version:</strong> Revision 14734a5 (2025)
+                </p>
+              </div>
+              <div className="mt-4 p-3 bg-primary/5 rounded-lg border border-primary/20">
+                <p className="text-xs text-muted-foreground">
+                  When using this dataset in your research, please cite both the
+                  dataset and credit TimeGuessr as the original data source. The
+                  dataset is hosted on Hugging Face and maintained by Titouan V.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </section>
