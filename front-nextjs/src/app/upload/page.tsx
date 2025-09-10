@@ -419,7 +419,7 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
       return {
         center: [prediction.location.lat, prediction.location.lng] as [
           number,
-          number,
+          number
         ],
         zoom: 8,
       };
@@ -527,8 +527,8 @@ const LazyMap = ({ prediction }: { prediction: PredictionResult }) => {
               prediction.accuracy?.locationAccuracy === "very-close"
                 ? "#10b981"
                 : prediction.accuracy?.locationAccuracy === "close"
-                  ? "#f59e0b"
-                  : "#ef4444"
+                ? "#f59e0b"
+                : "#ef4444"
             }
             weight={3}
             opacity={0.8}
@@ -592,12 +592,12 @@ const PredictionLoader = ({ step }: { step: string }) => {
           return (
             <div
               key={stepConfig.label}
-              className={`flex items-center space-x-3 p-3 rounded-lg transition-all duration-300 ${
+              className={`flex items-center space-x-3 p-3 rounded-lg transition-all duration-300 h-16 ${
                 isActive
                   ? "bg-primary/10 border border-primary/20"
                   : isCompleted
-                    ? "bg-green-50 border border-green-200"
-                    : "bg-muted/20"
+                  ? "bg-green-50 border border-green-200"
+                  : "bg-muted/20"
               }`}
             >
               <div
@@ -605,8 +605,8 @@ const PredictionLoader = ({ step }: { step: string }) => {
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : isCompleted
-                      ? "bg-green-500 text-white"
-                      : "bg-muted text-muted-foreground"
+                    ? "bg-green-500 text-white"
+                    : "bg-muted text-muted-foreground"
                 }`}
               >
                 {isActive ? (
@@ -623,23 +623,25 @@ const PredictionLoader = ({ step }: { step: string }) => {
                     isActive
                       ? "text-primary"
                       : isCompleted
-                        ? "text-green-700"
-                        : "text-muted-foreground"
+                      ? "text-green-700"
+                      : "text-muted-foreground"
                   }`}
                 >
                   {stepConfig.label}
                 </p>
-                <div className="h-4 flex items-center mt-1">
-                  <p
-                    className={`text-xs transition-all duration-300 ${
-                      isActive
-                        ? "text-muted-foreground opacity-100"
-                        : "text-muted-foreground opacity-0"
-                    }`}
-                  >
-                    This may take a few seconds...
-                  </p>
-                </div>
+                {isActive && (
+                  <div className="h-4 flex items-center mt-1">
+                    <p
+                      className={`text-xs transition-all duration-300 ${
+                        isActive
+                          ? "text-muted-foreground opacity-100"
+                          : "text-muted-foreground opacity-100"
+                      }`}
+                    >
+                      This may take a few seconds...
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -941,7 +943,9 @@ export default function UploadPage() {
   const formatLocation = (lat: number, lng: number) => {
     const latDir = lat >= 0 ? "N" : "S";
     const lngDir = lng >= 0 ? "E" : "W";
-    return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lng).toFixed(4)}°${lngDir}`;
+    return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lng).toFixed(
+      4
+    )}°${lngDir}`;
   };
 
   const getConfidenceColor = (confidence: number) => {
@@ -1157,7 +1161,9 @@ export default function UploadPage() {
                           {prediction.year}
                         </div>
                         <div
-                          className={`inline-flex items-center space-x-1 text-xs px-3 py-1 rounded-full text-white ${getConfidenceColor(prediction.confidence)}`}
+                          className={`inline-flex items-center space-x-1 text-xs px-3 py-1 rounded-full text-white ${getConfidenceColor(
+                            prediction.confidence
+                          )}`}
                         >
                           <span>
                             {(prediction.confidence * 100).toFixed(0)}%
@@ -1215,21 +1221,21 @@ export default function UploadPage() {
                                       "exact"
                                         ? "default"
                                         : prediction.accuracy?.yearAccuracy ===
-                                            "within-decade"
-                                          ? "secondary"
-                                          : "destructive"
+                                          "within-decade"
+                                        ? "secondary"
+                                        : "destructive"
                                     }
                                   >
                                     {prediction.accuracy?.yearAccuracy ===
                                     "exact"
                                       ? "Exact"
                                       : prediction.accuracy?.yearAccuracy ===
-                                          "within-decade"
-                                        ? "Within Decade"
-                                        : prediction.accuracy?.yearAccuracy ===
-                                            "within-century"
-                                          ? "Within Century"
-                                          : "Incorrect"}
+                                        "within-decade"
+                                      ? "Within Decade"
+                                      : prediction.accuracy?.yearAccuracy ===
+                                        "within-century"
+                                      ? "Within Century"
+                                      : "Incorrect"}
                                   </Badge>
                                 </div>
                               </div>
@@ -1288,24 +1294,24 @@ export default function UploadPage() {
                                         "very-close"
                                         ? "default"
                                         : prediction.accuracy
-                                              ?.locationAccuracy === "close"
-                                          ? "secondary"
-                                          : "destructive"
+                                            ?.locationAccuracy === "close"
+                                        ? "secondary"
+                                        : "destructive"
                                     }
                                   >
                                     {prediction.accuracy?.locationAccuracy ===
                                     "exact"
                                       ? "Exact"
                                       : prediction.accuracy
-                                            ?.locationAccuracy === "very-close"
-                                        ? "Very Close"
-                                        : prediction.accuracy
-                                              ?.locationAccuracy === "close"
-                                          ? "Close"
-                                          : prediction.accuracy
-                                                ?.locationAccuracy === "far"
-                                            ? "Far"
-                                            : "Very Far"}
+                                          ?.locationAccuracy === "very-close"
+                                      ? "Very Close"
+                                      : prediction.accuracy
+                                          ?.locationAccuracy === "close"
+                                      ? "Close"
+                                      : prediction.accuracy
+                                          ?.locationAccuracy === "far"
+                                      ? "Far"
+                                      : "Very Far"}
                                   </Badge>
                                 </div>
                               </div>
