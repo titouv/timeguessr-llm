@@ -4,7 +4,7 @@
     "**/.server/**/*",
     "**/.client/**/*",
     ".react-router/types/**/*"
-  ],
+, "../front-nextjs/src/ai/cache-middleware.ts", "../front-nextjs/src/ai/llm.ts", "../front-nextjs/src/ai/prompts.ts", "../front-nextjs/src/ai/types.ts"  ],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "types": ["node", "vite/client"],

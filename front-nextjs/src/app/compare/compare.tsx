@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { BenchmarkData } from "@/lib/types";
-import type { BenchmarkResult, LLMPrediction } from "@/lib/types";
+import type { BenchmarkResult, LLMPrediction } from "../../ai/types";
 import { getBenchmarkData } from "@/lib/data";
 
 // Dynamic import for map components to avoid SSR issues

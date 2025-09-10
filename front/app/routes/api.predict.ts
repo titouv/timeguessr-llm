@@ -1,6 +1,6 @@
 import { google } from "@ai-sdk/google";
-import { LLMProvider } from "../../src/llm";
-import { type ModelConfig } from "../../src/types";
+import { LLMProvider } from "../../../front-nextjs/src/ai/llm";
+import { type ModelConfig } from "../../../front-nextjs/src/ai/types";
 import { cacheMiddleware } from "src/cache-middleware";
 import { wrapLanguageModel } from "ai";
 

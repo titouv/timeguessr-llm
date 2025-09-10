@@ -24,20 +24,12 @@ async function loadDatasetInfo() {
 }
 
 export type ImageRow = {
-  source: string;
-  fetchedAt: string;
-  arrayLength: number;
-  playArray: {
-    URL: string;
-    Year: string;
-    Location: {
-      lat: number;
-      lng: number;
-    };
-    Description: string;
-    License: string;
-    Country: string;
-  }[];
+  URL: string;
+  Year: string;
+  Location: { lat: number; lng: number };
+  Description: string;
+  License: string;
+  Country: string;
 };
 
 export default async function Page() {

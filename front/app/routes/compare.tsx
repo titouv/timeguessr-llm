@@ -35,7 +35,10 @@ import {
 import { Navigation } from "@/components/navigation";
 import type { Route } from "./+types/compare";
 import type { BenchmarkData } from "~/lib/types";
-import type { BenchmarkResult, LLMPrediction } from "../../src/types";
+import type {
+  BenchmarkResult,
+  LLMPrediction,
+} from "../../../front-nextjs/src/ai/types";
 import { getBenchmarkData } from "~/lib/data";
 import { useLoaderData, useRouteLoaderData } from "react-router";
 

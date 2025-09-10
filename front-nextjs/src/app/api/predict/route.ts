@@ -1,7 +1,7 @@
 import { google } from "@ai-sdk/google";
-import { LLMProvider } from "../../src/llm";
-import { type ModelConfig } from "../../src/types";
-import { cacheMiddleware } from "src/cache-middleware";
+import { LLMProvider } from "../../../ai/llm";
+import { type ModelConfig } from "../../../ai/types";
+import { cacheMiddleware } from "../../../ai/cache-middleware";
 import { wrapLanguageModel } from "ai";
 
 // Configure Gemini 2.5 Pro model (without caching for browser compatibility)
@@ -15,7 +15,7 @@ const geminiModel: ModelConfig = {
 
 const llmProvider = new LLMProvider(geminiModel);
 
-export async function action({ request }: { request: Request }) {
+export async function POST(request: Request) {
   try {
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405 });
@@ -46,7 +46,9 @@ export async function action({ request }: { request: Request }) {
     // Convert file to base64 for the API
     const arrayBuffer = await imageFile.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const base64Image = `data:${imageFile.type};base64,${buffer.toString("base64")}`;
+    const base64Image = `data:${imageFile.type};base64,${buffer.toString(
+      "base64"
+    )}`;
 
     // Get prediction from Gemini 2.5 Pro
     const prediction = await llmProvider.predict(base64Image);

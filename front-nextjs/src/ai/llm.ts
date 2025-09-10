@@ -128,8 +128,8 @@ export class LLMProvider {
     } catch (error) {
       if (error instanceof AISDKError) {
         console.error(`Error with ${this.config.name}:`, error);
-        console.dir(error.response.body, { depth: null });
-        console.dir(error.response.headers, { depth: null });
+        // console.dir(error.response.body, { depth: null });
+        // console.dir(error.response.headers, { depth: null });
         throw new Error(
           `Failed to get prediction from ${this.config.name}: ${error}`
         );
