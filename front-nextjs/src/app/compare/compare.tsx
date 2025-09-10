@@ -31,6 +31,8 @@ import {
   Grid3X3,
   X,
   Expand,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import type { BenchmarkData } from "@/lib/types";
@@ -315,6 +317,26 @@ export function ComparePage({
   // Full screen image modal state
   const [showFullScreenImage, setShowFullScreenImage] = useState(false);
 
+  // Calculate average scores for difficulty analysis
+  const calculateAverageScores = () => {
+    if (!benchmarkData) return [];
+
+    return benchmarkData.results.map((result, index) => {
+      const modelScores = Object.values(result.scores);
+      const averageScore =
+        modelScores.reduce((sum, score) => sum + score.totalScore, 0) /
+        modelScores.length;
+      return { index, averageScore, result };
+    });
+  };
+
+  const averageScores = calculateAverageScores();
+  const sortedByDifficulty = averageScores.sort(
+    (a, b) => a.averageScore - b.averageScore
+  );
+  const mostDifficultImage = sortedByDifficulty[0];
+  const easiestImage = sortedByDifficulty[sortedByDifficulty.length - 1];
+
   if (!benchmarkData) {
     return (
       <div className="min-h-screen bg-background">
@@ -329,6 +351,11 @@ export function ComparePage({
   }
 
   const currentImage = benchmarkData.results[currentImageIndex];
+
+  // Calculate average score for current image
+  const currentImageAvgScore = averageScores.find(
+    (item) => item.index === currentImageIndex
+  )?.averageScore;
 
   // Sort predictions by score (highest first)
   const sortedPredictions = Object.entries(currentImage.predictions).sort(
@@ -355,6 +382,18 @@ export function ComparePage({
       Math.random() * benchmarkData.results.length
     );
     setCurrentImageIndex(randomIndex);
+  };
+
+  const goToMostDifficultImage = () => {
+    if (mostDifficultImage) {
+      setCurrentImageIndex(mostDifficultImage.index);
+    }
+  };
+
+  const goToEasiestImage = () => {
+    if (easiestImage) {
+      setCurrentImageIndex(easiestImage.index);
+    }
   };
 
   // Keyboard navigation
@@ -618,6 +657,24 @@ export function ComparePage({
                     className="whitespace-nowrap"
                   >
                     🎲 Random
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={goToMostDifficultImage}
+                    className="whitespace-nowrap"
+                  >
+                    <TrendingDown className="h-4 w-4 mr-1" />
+                    Hardest
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={goToEasiestImage}
+                    className="whitespace-nowrap"
+                  >
+                    <TrendingUp className="h-4 w-4 mr-1" />
+                    Easiest
                   </Button>
                   <Button
                     variant="outline"
@@ -1216,6 +1273,30 @@ export function ComparePage({
             <CardDescription>Accuracy metrics for this image</CardDescription>
           </CardHeader>
           <CardContent>
+            {/* Overall Average Score */}
+            <div className="mb-6 p-4 bg-primary/5 border border-primary/20 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-semibold text-foreground">
+                    Overall AI Performance
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    Average score across all models
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-primary">
+                    {currentImageAvgScore
+                      ? currentImageAvgScore.toFixed(0)
+                      : "N/A"}
+                    <span className="text-sm font-normal text-muted-foreground">
+                      /10000
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {sortedPredictions.map(([modelName, prediction]) => {
                 const decadeCorrect =
