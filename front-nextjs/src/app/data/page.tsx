@@ -170,6 +170,15 @@ export default async function DataPage() {
           </Card>
         </section>
 
+        <iframe
+          src="https://huggingface.co/datasets/titouv/timeguessr/embed/viewer/default/train"
+          frameBorder="0"
+          style={{ border: "0px" }}
+          className="shadow-xl mb-8 -mt-4"
+          width="100%"
+          height="560px"
+        ></iframe>
+
         {/* Dataset Citation */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-foreground mb-6">
