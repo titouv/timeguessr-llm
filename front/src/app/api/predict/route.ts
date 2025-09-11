@@ -7,10 +7,13 @@ import { wrapLanguageModel } from "ai";
 // Configure Gemini 2.5 Pro model (without caching for browser compatibility)
 const geminiModel: ModelConfig = {
   name: "google/gemini-2.5-pro",
-  llm: wrapLanguageModel({
-    model: google("gemini-2.5-pro"),
-    middleware: cacheMiddleware,
-  }),
+  llm:
+    process.env.NODE_ENV === "production"
+      ? google("gemini-2.5-pro")
+      : wrapLanguageModel({
+          model: google("gemini-2.5-pro"),
+          middleware: cacheMiddleware,
+        }),
 };
 
 const llmProvider = new LLMProvider(geminiModel);
