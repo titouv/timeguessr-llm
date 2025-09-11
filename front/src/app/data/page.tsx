@@ -202,8 +202,8 @@ export default async function DataPage() {
         <iframe
           src="https://huggingface.co/datasets/titouv/timeguessr/embed/viewer/default/train"
           frameBorder="0"
-          style={{ border: "0px" }}
-          className="shadow-xl mb-8 -mt-4"
+          style={{ border: "0px", boxShadow: "inset 0px 0px 0px 10px #f00" }}
+          className="shadow-sm mb-8 -mt-4 rounded-xl"
           width="100%"
           height="560px"
         ></iframe>
