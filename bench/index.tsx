@@ -18,7 +18,7 @@ import {
 } from "@openrouter/ai-sdk-provider";
 import { wrapLanguageModel } from "ai";
 import { cacheMiddleware } from "./src/cache-middleware.js";
-import { gateway } from "@ai-sdk/gateway";
+import { gateway as vercel } from "@ai-sdk/gateway";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -43,15 +43,15 @@ export const DEFAULT_MODELS: ModelConfig[] = [
   // OpenAI models
   {
     name: "openai/gpt-5-nano",
-    llm: gateway("openai/gpt-5-nano"),
+    llm: vercel("openai/gpt-5-nano"),
   },
   {
     name: "openai/gpt-5-mini",
-    llm: gateway("openai/gpt-5-mini"),
+    llm: vercel("openai/gpt-5-mini"),
   },
   {
     name: "openai/gpt-5",
-    llm: gateway("openai/gpt-5"),
+    llm: vercel("openai/gpt-5"),
   },
   // {
   //   name: "openai/gpt-5-chat",
@@ -64,11 +64,11 @@ export const DEFAULT_MODELS: ModelConfig[] = [
   // Anthropic models
   {
     name: "anthropic/claude-sonnet-4",
-    llm: gateway("anthropic/claude-sonnet-4"),
+    llm: vercel("anthropic/claude-sonnet-4"),
   },
   {
     name: "anthropic/claude-opus-4",
-    llm: gateway("anthropic/claude-opus-4"),
+    llm: openrouter("anthropic/claude-opus-4"),
   },
   // Mistral models
   {
@@ -89,7 +89,7 @@ export const DEFAULT_MODELS: ModelConfig[] = [
   // Mistral models
   {
     name: "mistral/mistral-small",
-    llm: gateway("mistral/mistral-small"),
+    llm: vercel("mistral/mistral-small"),
   },
 
   // Qwen models
