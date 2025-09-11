@@ -51,7 +51,6 @@ export default function ExplorePage({ images }: { images: ImageRow[] }) {
   const countryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     images.forEach((image) => {
-      console.log("image.Country", image.Country);
       counts[image.Country] = (counts[image.Country] || 0) + 1;
     });
     return Object.entries(counts)
