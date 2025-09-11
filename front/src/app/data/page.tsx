@@ -6,8 +6,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Globe, Calendar, ImageIcon, BarChart3 } from "lucide-react";
 import { Navigation } from "@/components/navigation";
+import Link from "next/link";
 
 async function loadDatasetInfo() {
   // const datasetFilename =
@@ -166,6 +168,33 @@ export default async function DataPage() {
                 Each image is manually verified for accuracy and annotated with
                 precise geographic coordinates and temporal metadata.
               </p>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Call to Action */}
+        <section className="mb-16">
+          <Card className="border-border bg-primary/5">
+            <CardContent className="">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">
+                    Ready to Explore the Dataset?
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Dive into interactive maps, charts, and tables to explore
+                    the geographic and temporal distribution of images.
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <Button asChild size="lg">
+                    <Link href="/explore">
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      Explore Dataset
+                    </Link>
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </section>

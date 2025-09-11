@@ -30,6 +30,15 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { ImageRow } from "./page";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Globe, BarChart3, Table as TableIcon } from "lucide-react";
 
 export default function ExplorePage({ images }: { images: ImageRow[] }) {
   const [sortConfig, setSortConfig] = useState<{
@@ -138,150 +147,201 @@ export default function ExplorePage({ images }: { images: ImageRow[] }) {
     <div className="min-h-screen bg-background">
       <Navigation currentPage="Explore" />
 
-      <div className="container mx-auto py-12 space-y-12">
-        {/* Geographic Map */}
-        <div>
-          <h2 className="text-lg font-semibold mb-4">
-            Geographic Distribution
-          </h2>
-          <div className="h-96 w-full rounded-lg overflow-hidden border bg-muted/20">
-            {!mapComponents || !L ? (
-              <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                Loading map...
-              </div>
-            ) : (
-              (() => {
-                const { MapContainer, TileLayer, Marker, Popup } =
-                  mapComponents;
-                return (
-                  <MapContainer
-                    center={mapCenter}
-                    zoom={2}
-                    style={{ height: "100%", width: "100%" }}
-                    worldCopyJump
-                  >
-                    <TileLayer
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    />
-                    {geoPoints.map((p, idx) => (
-                      <Marker
-                        key={p.url + idx}
-                        position={[p.lat, p.lng] as [number, number]}
-                        eventHandlers={{
-                          click: () => setSelectedImage(p.url),
-                        }}
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Badge variant="secondary" className="mb-4">
+            Data Exploration
+          </Badge>
+          <h1 className="text-4xl font-bold text-foreground mb-4">
+            Explore Dataset
+          </h1>
+          <p className="text-xl text-muted-foreground leading-relaxed">
+            Interactive exploration of the TimeGuessr dataset with geographic
+            and temporal analysis.
+          </p>
+        </div>
+
+        <div className="space-y-12">
+          {/* Geographic Map */}
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Globe className="h-5 w-5" />
+                <span>Geographic Distribution</span>
+              </CardTitle>
+              <CardDescription>
+                Interactive map showing the location of all images in the
+                dataset
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-96 w-full rounded-lg overflow-hidden border bg-muted/20">
+                {!mapComponents || !L ? (
+                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                    Loading map...
+                  </div>
+                ) : (
+                  (() => {
+                    const { MapContainer, TileLayer, Marker, Popup } =
+                      mapComponents;
+                    return (
+                      <MapContainer
+                        center={mapCenter}
+                        zoom={2}
+                        style={{ height: "100%", width: "100%" }}
+                        worldCopyJump
                       >
-                        <Popup>
-                          <div className="text-sm space-y-1">
-                            <div className="font-semibold">{p.country}</div>
-                            <div>Year: {p.year}</div>
-                            <div className="text-xs text-gray-600">
-                              {p.lat.toFixed(3)}, {p.lng.toFixed(3)}
-                            </div>
-                            <button
-                              className="mt-2 underline text-blue-600 text-xs"
-                              onClick={() => setSelectedImage(p.url)}
-                            >
-                              View Image
-                            </button>
-                          </div>
-                        </Popup>
-                      </Marker>
-                    ))}
-                  </MapContainer>
-                );
-              })()
-            )}
-          </div>
-        </div>
+                        <TileLayer
+                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        />
+                        {geoPoints.map((p, idx) => (
+                          <Marker
+                            key={p.url + idx}
+                            position={[p.lat, p.lng] as [number, number]}
+                            eventHandlers={{
+                              click: () => setSelectedImage(p.url),
+                            }}
+                          >
+                            <Popup>
+                              <div className="text-sm space-y-1">
+                                <div className="font-semibold">{p.country}</div>
+                                <div>Year: {p.year}</div>
+                                <div className="text-xs text-gray-600">
+                                  {p.lat.toFixed(3)}, {p.lng.toFixed(3)}
+                                </div>
+                                <button
+                                  className="mt-2 underline text-blue-600 text-xs"
+                                  onClick={() => setSelectedImage(p.url)}
+                                >
+                                  View Image
+                                </button>
+                              </div>
+                            </Popup>
+                          </Marker>
+                        ))}
+                      </MapContainer>
+                    );
+                  })()
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Year Distribution Chart */}
-        <div>
-          <h2 className="text-lg font-semibold mb-4">
-            Number of Images per Year
-          </h2>
-          <div className="bg-white p-4 rounded-lg shadow-sm">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={yearCounts}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill="#3b82f6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+          {/* Year Distribution Chart */}
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <BarChart3 className="h-5 w-5" />
+                <span>Number of Images per Year</span>
+              </CardTitle>
+              <CardDescription>
+                Distribution of images across different years in the dataset
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={yearCounts}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="year" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#3b82f6" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
 
-        {/* Country Statistics Table */}
-        <div>
-          <h2 className="text-lg font-semibold mb-4">
-            Most Represented Countries
-          </h2>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Country</TableHead>
-                <TableHead className="text-right">Count</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {countryCounts.map(([country, count]) => (
-                <TableRow key={country}>
-                  <TableCell className="font-medium">{country}</TableCell>
-                  <TableCell className="text-right">{count}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+          {/* Country Statistics Table */}
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <TableIcon className="h-5 w-5" />
+                <span>Most Represented Countries</span>
+              </CardTitle>
+              <CardDescription>
+                Top countries by number of images in the dataset
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Country</TableHead>
+                    <TableHead className="text-right">Count</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {countryCounts.map(([country, count]) => (
+                    <TableRow key={country}>
+                      <TableCell className="font-medium">{country}</TableCell>
+                      <TableCell className="text-right">{count}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
 
-        {/* Main Images Table */}
-        <div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead
-                  onClick={() => requestSort("Year")}
-                  className="cursor-pointer"
-                >
-                  Year{" "}
-                  {sortConfig?.key === "Year" &&
-                    (sortConfig.direction === "asc" ? "↑" : "↓")}
-                </TableHead>
-                <TableHead
-                  onClick={() => requestSort("Country")}
-                  className="cursor-pointer"
-                >
-                  Country{" "}
-                  {sortConfig?.key === "Country" &&
-                    (sortConfig.direction === "asc" ? "↑" : "↓")}
-                </TableHead>
-                <TableHead
-                  onClick={() => requestSort("Description")}
-                  className="cursor-pointer"
-                >
-                  Description{" "}
-                  {sortConfig?.key === "Description" &&
-                    (sortConfig.direction === "asc" ? "↑" : "↓")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedImages.map((image) => (
-                <TableRow
-                  key={image.URL}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => setSelectedImage(image.URL)}
-                >
-                  <TableCell>{image.Year}</TableCell>
-                  <TableCell>{image.Country}</TableCell>
-                  <TableCell>{image.Description}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          {/* Main Images Table */}
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <TableIcon className="h-5 w-5" />
+                <span>All Images</span>
+              </CardTitle>
+              <CardDescription>
+                Complete dataset with sortable columns - click on column headers
+                to sort
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead
+                      onClick={() => requestSort("Year")}
+                      className="cursor-pointer"
+                    >
+                      Year{" "}
+                      {sortConfig?.key === "Year" &&
+                        (sortConfig.direction === "asc" ? "↑" : "↓")}
+                    </TableHead>
+                    <TableHead
+                      onClick={() => requestSort("Country")}
+                      className="cursor-pointer"
+                    >
+                      Country{" "}
+                      {sortConfig?.key === "Country" &&
+                        (sortConfig.direction === "asc" ? "↑" : "↓")}
+                    </TableHead>
+                    <TableHead
+                      onClick={() => requestSort("Description")}
+                      className="cursor-pointer"
+                    >
+                      Description{" "}
+                      {sortConfig?.key === "Description" &&
+                        (sortConfig.direction === "asc" ? "↑" : "↓")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedImages.map((image) => (
+                    <TableRow
+                      key={image.URL}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => setSelectedImage(image.URL)}
+                    >
+                      <TableCell>{image.Year}</TableCell>
+                      <TableCell>{image.Country}</TableCell>
+                      <TableCell>{image.Description}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
