@@ -699,73 +699,105 @@ export function ComparePage({
             </CardContent>
           </Card>
 
-          {/* Mini Map Overview */}
+          {/* Combined Image Overview and Gallery */}
           <Card className="border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center space-x-2">
-                <Globe className="h-5 w-5" />
-                <span>Image Overview</span>
-              </CardTitle>
-              <CardDescription>
-                Click on any point to jump to that image
-              </CardDescription>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <Globe className="h-5 w-5" />
+                    <span>Image Overview & Gallery</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Overview map and thumbnail gallery - click to navigate
+                  </CardDescription>
+                </div>
+                {showGallery && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowGallery(false)}
+                    className="self-start sm:self-center"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Hide Gallery
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="pt-0">
-              <MiniMap />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Mini Map Overview */}
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 text-sm font-medium text-muted-foreground">
+                    <Globe className="h-4 w-4" />
+                    <span>Geographic Overview</span>
+                  </div>
+                  <MiniMap />
+                </div>
+
+                {/* Image Gallery */}
+                {showGallery && (
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2 text-sm font-medium text-muted-foreground">
+                      <Grid3X3 className="h-4 w-4" />
+                      <span>Image Gallery</span>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-96 overflow-y-auto">
+                      {benchmarkData.results.map((result, index) => (
+                        <div
+                          key={index}
+                          className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
+                            currentImageIndex === index
+                              ? "border-blue-500 shadow-lg"
+                              : "border-gray-200 hover:border-gray-300"
+                          }`}
+                          onClick={() => setCurrentImageIndex(index)}
+                        >
+                          <img
+                            src={result.imageUrl}
+                            alt={`Image ${index + 1}`}
+                            className="w-full h-16 object-cover relative z-10"
+                            loading="lazy"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 hover:opacity-100 transition-all duration-200 flex items-center justify-center z-20">
+                            {currentImageIndex === index && (
+                              <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-30">
+                                Current
+                              </div>
+                            )}
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent text-white text-xs p-2 z-20">
+                            <div className="truncate font-medium">
+                              {result.actualCountry}
+                            </div>
+                            <div className="text-xs opacity-90">
+                              {result.actualYear}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Show toggle button when gallery is hidden */}
+                {!showGallery && (
+                  <div className="space-y-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowGallery(true)}
+                      className="w-full"
+                    >
+                      <Grid3X3 className="h-4 w-4 mr-2" />
+                      Show Image Gallery
+                    </Button>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
-
-          {/* Image Gallery */}
-          {showGallery && (
-            <Card className="border-border">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center space-x-2">
-                  <Grid3X3 className="h-5 w-5" />
-                  <span>Image Gallery</span>
-                </CardTitle>
-                <CardDescription>
-                  Click on any thumbnail to view that image
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 max-h-96 overflow-y-auto">
-                  {benchmarkData.results.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
-                        currentImageIndex === index
-                          ? "border-blue-500 shadow-lg"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                      onClick={() => setCurrentImageIndex(index)}
-                    >
-                      <img
-                        src={result.imageUrl}
-                        alt={`Image ${index + 1}`}
-                        className="w-full h-16 object-cover relative z-10"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 hover:opacity-100 transition-all duration-200 flex items-center justify-center z-20">
-                        {currentImageIndex === index && (
-                          <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-30">
-                            Current
-                          </div>
-                        )}
-                      </div>
-                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent text-white text-xs p-2 z-20">
-                        <div className="truncate font-medium">
-                          {result.actualCountry}
-                        </div>
-                        <div className="text-xs opacity-90">
-                          {result.actualYear}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
 
         {/* Main Content */}
