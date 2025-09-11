@@ -29,7 +29,6 @@ import {
   RotateCcw,
   Globe,
   Grid3X3,
-  X,
   Expand,
   TrendingUp,
   TrendingDown,
@@ -311,9 +310,6 @@ export function ComparePage({
   // Hover state for model tooltips
   const [hoveredModel, setHoveredModel] = useState<string | null>(null);
 
-  // Gallery view state - show by default
-  const [showGallery, setShowGallery] = useState(true);
-
   // Full screen image modal state
   const [showFullScreenImage, setShowFullScreenImage] = useState(false);
 
@@ -539,7 +535,7 @@ export function ComparePage({
 
     if (!miniMapComponents || !L) {
       return (
-        <div className="h-32 w-full rounded-lg border bg-muted/20 flex items-center justify-center">
+        <div className="h-[13rem] w-full rounded-lg border bg-muted/20 flex items-center justify-center">
           <div className="text-xs text-muted-foreground">
             Loading overview...
           </div>
@@ -560,7 +556,7 @@ export function ComparePage({
     const bounds = L.latLngBounds(allPoints);
 
     return (
-      <div className="h-32 w-full rounded-lg overflow-hidden border relative z-0">
+      <div className="h-[13rem] w-full rounded-lg overflow-hidden border relative z-0">
         <MapContainer
           bounds={bounds}
           zoom={2}
@@ -712,17 +708,6 @@ export function ComparePage({
                     Overview map and thumbnail gallery - click to navigate
                   </CardDescription>
                 </div>
-                {showGallery && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowGallery(false)}
-                    className="self-start sm:self-center"
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    Hide Gallery
-                  </Button>
-                )}
               </div>
             </CardHeader>
             <CardContent className="pt-0">
@@ -737,64 +722,47 @@ export function ComparePage({
                 </div>
 
                 {/* Image Gallery */}
-                {showGallery && (
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2 text-sm font-medium text-muted-foreground">
-                      <Grid3X3 className="h-4 w-4" />
-                      <span>Image Gallery</span>
-                    </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-96 overflow-y-auto">
-                      {benchmarkData.results.map((result, index) => (
-                        <div
-                          key={index}
-                          className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
-                            currentImageIndex === index
-                              ? "border-blue-500 shadow-lg"
-                              : "border-gray-200 hover:border-gray-300"
-                          }`}
-                          onClick={() => setCurrentImageIndex(index)}
-                        >
-                          <img
-                            src={result.imageUrl}
-                            alt={`Image ${index + 1}`}
-                            className="w-full h-16 object-cover relative z-10"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 hover:opacity-100 transition-all duration-200 flex items-center justify-center z-20">
-                            {currentImageIndex === index && (
-                              <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-30">
-                                Current
-                              </div>
-                            )}
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 text-sm font-medium text-muted-foreground">
+                    <Grid3X3 className="h-4 w-4" />
+                    <span>Image Gallery</span>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[13rem] overflow-y-auto">
+                    {benchmarkData.results.map((result, index) => (
+                      <div
+                        key={index}
+                        className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
+                          currentImageIndex === index
+                            ? "border-blue-500 shadow-lg"
+                            : "border-gray-200 hover:border-gray-300"
+                        }`}
+                        onClick={() => setCurrentImageIndex(index)}
+                      >
+                        <img
+                          src={result.imageUrl}
+                          alt={`Image ${index + 1}`}
+                          className="w-full h-16 object-cover relative z-10"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 hover:opacity-100 transition-all duration-200 flex items-center justify-center z-20">
+                          {currentImageIndex === index && (
+                            <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-30">
+                              Current
+                            </div>
+                          )}
+                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent text-white text-xs p-2 z-20">
+                          <div className="truncate font-medium">
+                            {result.actualCountry}
                           </div>
-                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent text-white text-xs p-2 z-20">
-                            <div className="truncate font-medium">
-                              {result.actualCountry}
-                            </div>
-                            <div className="text-xs opacity-90">
-                              {result.actualYear}
-                            </div>
+                          <div className="text-xs opacity-90">
+                            {result.actualYear}
                           </div>
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                )}
-
-                {/* Show toggle button when gallery is hidden */}
-                {!showGallery && (
-                  <div className="space-y-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowGallery(true)}
-                      className="w-full"
-                    >
-                      <Grid3X3 className="h-4 w-4 mr-2" />
-                      Show Image Gallery
-                    </Button>
-                  </div>
-                )}
+                </div>
               </div>
             </CardContent>
           </Card>
