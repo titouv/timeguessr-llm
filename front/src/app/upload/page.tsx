@@ -831,7 +831,7 @@ export default function UploadPage() {
   const handleUpload = async () => {
     if (!selectedFile) return;
 
-    sendGAEvent({ event: "launchUpload", value: selectedFile.name });
+    sendGAEvent("event", "launchUpload", { value: selectedFile.name });
 
     setIsUploading(true);
     setError(null);
