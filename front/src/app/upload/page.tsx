@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import exifr from "exifr";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGAEvent } from "@next/third-parties/google";
 
 // Add Leaflet CSS for the map
 export const links: any = () => [
@@ -831,7 +831,7 @@ export default function UploadPage() {
   const handleUpload = async () => {
     if (!selectedFile) return;
 
-    sendGTMEvent({ event: "launchUpload", value: selectedFile.name });
+    sendGAEvent({ event: "launchUpload", value: selectedFile.name });
 
     setIsUploading(true);
     setError(null);
